@@ -8,6 +8,10 @@ Keep exactly one Allium file in the entire workspace, `statekeeper.allium` at th
 
 Prefer the service that owns the behaviour. Review new service boundaries with the decide-new-or-existing-service skill and update the service list in `scripts/lint_service_components.bb` when a new boundary is approved. Cross brick boundaries through public interfaces. Bases assemble adapters, transport and lifecycle. Staged base changes follow the reconsider-base-change skill and require review of the exact proposal.
 
+## Foundation components
+
+When a foundation capability can target multiple providers or backends, define its Clojure protocol in a provider-neutral Polylith component. Consumers call that component’s public interface. Each target implements the protocol, and the base supplies the selected implementation. Exercise substitution through the same consumer in the owning Polylith suite. For example, magic-link delivery accepts an `Email` implementation, with SES in production and a recording sender in the HTTP test.
+
 ## Runtime and configuration
 
 The `web-api` base owns Grain package coordinates, application lifecycle and HTTP wiring. Pin all Grain packages to the same Git revision in `bases/web-api/deps.edn`. Compose the base and service bricks in both the application project and development project.

@@ -1,6 +1,7 @@
 (ns statekeeper.user-service.core.logic
   (:require [ai.obney.grain.event-store-v3.interface :as es]
             [malli.core :as m]
+            [statekeeper.email.interface :as email]
             [statekeeper.jwt.interface :as jwt]
             [statekeeper.user-service.core.events :as events]
             [statekeeper.user-service.interface.schemas])
@@ -41,7 +42,7 @@
   (let [expires (+ (:issued-at event) 1800)]
     (when-let [address (and (< (now) expires) (normalize (:email-address event)))]
       (let [token (signed-token ctx "magic-link" event {:link-id (str (:link-id event))} expires)]
-        ((:email/send! ctx)
+        (email/send! (:email/sender ctx)
          {:to address :subject "Your Statekeeper sign-in link"
           :text (str "Sign in to Statekeeper within 30 minutes:\n\n"
                      (:auth/origin ctx) "/auth/verify?jwt=" token)})))))

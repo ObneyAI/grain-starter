@@ -3,6 +3,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is]]
             [config.core :as config]
+            [statekeeper.email.interface :as email]
+            [statekeeper.email.interface.protocol :as protocol]
             [statekeeper.user-service.interface :as users]
             [statekeeper.web-api.auth-config :as auth-config]
             [statekeeper.web-api.core :as app])
@@ -32,7 +34,8 @@
                                  :env "dev" :nrepl-port nil
                                  :auth/public-origin "http://localhost:8080"
                                  :auth/signing-secret (str (random-uuid))
-                                 :email/send! #(.add mail %)
+                                 :email/sender (reify protocol/Email
+                                                 (send! [_ message] (.add mail message)))
                                  :event-store-conn/type :sqlite
                                  :event-store-conn/database-file (str (io/file dir "events.sqlite"))})]
     (try
@@ -79,7 +82,10 @@
   (let [base {:env "production" :auth/public-origin "https://statekeeper.example.org"
               :auth/signing-secret (str (random-uuid)) :email/from "sign-in@example.org"}]
     (is (true? (:auth/secure-cookie? (auth-config/settings base))))
-    (is (fn? (:email/send! (auth-config/settings base))))
+    (is (email/sender? (:email/sender (auth-config/settings base))))
+    (let [other (reify protocol/Email (send! [_ _]))]
+      (is (identical? other (:email/sender (auth-config/settings (assoc base :email/sender other))))))
     (doseq [invalid [(dissoc base :auth/signing-secret) (dissoc base :email/from)
+                     (assoc base :email/sender identity) (assoc base :email/send! identity)
                      (assoc base :auth/public-origin "http://statekeeper.example.org")]]
       (is (thrown? clojure.lang.ExceptionInfo (auth-config/settings invalid))))))

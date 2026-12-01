@@ -1,6 +1,7 @@
 (ns statekeeper.web-api.auth-config
   (:require [clojure.string :as str]
-            [statekeeper.email-ses.interface :as mail])
+            [statekeeper.email.interface :as email]
+            [statekeeper.email-ses.interface :as ses])
   (:import [java.net URI]
            [java.security SecureRandom]
            [java.util Base64]))
@@ -15,8 +16,9 @@
         origin (URI. (:auth/public-origin config))
         secret (or (:auth/signing-secret config) (when dev? (dev-secret)))
         from (:email/from config)
-        send! (or (:email/send! config)
-                  (when (seq from) (mail/sender from (:email/region config))))]
+        sender (if (contains? config :email/sender)
+                 (:email/sender config)
+                 (when (seq from) (ses/sender from (:email/region config))))]
     (when-not (and (.getHost origin) (nil? (.getUserInfo origin))
                    (nil? (.getQuery origin)) (nil? (.getFragment origin))
                    (contains? #{"" "/"} (.getPath origin))
@@ -26,8 +28,12 @@
       (throw (ex-info "Configure auth/public-origin as the application's HTTPS origin (HTTP loopback is supported in dev)" {})))
     (when-not (and (string? secret) (>= (count secret) 32))
       (throw (ex-info "Configure auth/signing-secret with at least 32 random characters" {})))
-    (when (and (not dev?) (nil? send!))
+    (when (contains? config :email/send!)
+      (throw (ex-info "Replace the email/send! callback with an Email implementation at email/sender" {})))
+    (when (and (some? sender) (not (email/sender? sender)))
+      (throw (ex-info "Configured email/sender must implement the Email protocol" {})))
+    (when (and (not dev?) (nil? sender))
       (throw (ex-info "Configure email/from for magic-link delivery" {})))
     {:auth/secret secret :auth/origin (str/replace (str origin) #"/$" "")
      :auth/secure-cookie? (= "https" (.getScheme origin))
-     :email/send! send!}))
+     :email/sender sender}))

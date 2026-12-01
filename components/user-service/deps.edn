@@ -1,3 +1,4 @@
 {:paths ["src"]
- :deps {poly/jwt {:local/root "../jwt"}}
+ :deps {poly/email {:local/root "../email"}
+        poly/jwt {:local/root "../jwt"}}
  :aliases {:test {:extra-paths ["test"]}}}

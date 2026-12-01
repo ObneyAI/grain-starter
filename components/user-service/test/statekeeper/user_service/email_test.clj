@@ -1,6 +1,7 @@
 (ns statekeeper.user-service.email-test
   (:require [clojure.test :refer [deftest is testing]]
             [malli.core :as m]
+            [statekeeper.email.interface.protocol :as email]
             [statekeeper.user-service.core.logic :as logic]
             [statekeeper.user-service.interface :as users]
             [statekeeper.user-service.interface.schemas :as schemas]))
@@ -30,7 +31,8 @@
     (is (= {} (users/request-link! {} invalid)))
     (testing "a pending delivery recorded under older validation"
       (let [sent (atom [])]
-        (logic/delivery {:email/send! #(swap! sent conj %)}
+        (logic/delivery {:email/sender (reify email/Email
+                                       (send! [_ message] (swap! sent conj message)))}
                         {:issued-at (logic/now) :email-address invalid})
         (is (empty? @sent))))))
 

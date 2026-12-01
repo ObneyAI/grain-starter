@@ -23,7 +23,7 @@
       ["/auth/magic-link" :post
        [(body/body-params)
         (fn [{:keys [form-params]}]
-          (if (:email/send! ctx)
+          (if (:email/sender ctx)
             (let [email (or (:email-address form-params) (get form-params "email-address") "")
                   result (users/request-link! ctx email)]
               (if (contains? #{:cognitect.anomalies/fault :cognitect.anomalies/unavailable}

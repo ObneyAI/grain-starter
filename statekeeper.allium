@@ -113,6 +113,12 @@ rule DeactivateAccount {
 
 -- Repository conventions
 
+contract FoundationComponents {
+    @invariant ReplaceableTargets
+        -- A foundation capability with multiple possible targets exposes a shared
+        -- protocol. Replacing its implementation requires no consumer changes.
+}
+
 contract SchemaDeclarations {
     @invariant ConcreteShapes
         -- Repository checks reject catch-all value types and containers with

@@ -81,7 +81,9 @@ allium analyse statekeeper.allium
 
 ## Magic-link sign-in
 
-Visit `/auth/sign-in` to request a link for a provisioned mailbox. The email is delivered by the Grain processor through Amazon SES. The page gives the same acknowledgement for registered and unregistered addresses. Each link expires after 30 minutes and can establish one session. The HTTP-only session cookie lasts 24 hours. Signing out revokes the account's current sessions, and disabling the account also prevents pending links from working.
+Visit `/auth/sign-in` to request a link for a provisioned mailbox. The page gives the same acknowledgement for registered and unregistered addresses. Each link expires after 30 minutes and can establish one session. The HTTP-only session cookie lasts 24 hours. Signing out revokes the account's current sessions, and disabling the account also prevents pending links from working.
+
+The Grain processor delivers through the `Email` protocol. The web base builds an Amazon SES sender from the settings below. To use another delivery target, implement `statekeeper.email.interface.protocol/Email` and pass the instance under `:email/sender` in the settings map for `statekeeper.web-api.core/start`. Its `send!` method receives `{:to address :subject subject :text body}` and throws on delivery failure.
 
 Set these values through yogthos/config before enabling delivery:
 
