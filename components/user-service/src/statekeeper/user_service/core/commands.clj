@@ -80,6 +80,9 @@
 
 (defn deactivate! [ctx email] (invoke ctx :user/deactivate {:email-address email}))
 
-(defn request-link! [ctx email] (invoke ctx :user/send-magic-link {:email-address email}))
+(defn request-link! [ctx email]
+  (if-let [address (logic/normalize email)]
+    (invoke ctx :user/send-magic-link {:email-address address})
+    {}))
 
 (defn logout! [ctx] (invoke ctx :user/logout {}))

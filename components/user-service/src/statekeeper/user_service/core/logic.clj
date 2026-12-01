@@ -1,20 +1,16 @@
 (ns statekeeper.user-service.core.logic
   (:require [ai.obney.grain.event-store-v3.interface :as es]
+            [malli.core :as m]
             [statekeeper.jwt.interface :as jwt]
-            [statekeeper.user-service.core.events :as events])
+            [statekeeper.user-service.core.events :as events]
+            [statekeeper.user-service.interface.schemas])
   (:import java.nio.charset.StandardCharsets java.time.Instant java.util.Locale java.util.UUID))
 
 (defn now [] (.getEpochSecond (Instant/now)))
 
-(def ^:private email-pattern
-  "WHATWG HTML single email address syntax (https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address)."
-  #"[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*")
-
 (defn normalize [address]
-  (when (string? address)
-    (let [email (.strip ^String address)]
-      (when (and (<= (count email) 254) (re-matches email-pattern email))
-        (.toLowerCase email Locale/ROOT)))))
+  (when (m/validate :user/email-address address)
+    (.toLowerCase (.strip ^String address) Locale/ROOT)))
 
 (defn account-state [state event]
   (assoc
