@@ -34,3 +34,12 @@ Use `:all` after changing repository-level tooling such as `scripts/` or `.githo
 The runnable example is under `components/status-service/`. Its public interface loads the declarations. `projects/statekeeper/deps.edn` composes the library project and exposes the status service. The root `deps.edn` composes the development environment. When adding a brick, include it in the consuming projects and development environment, declare its own library dependencies, and register its test path.
 
 The hook and architecture checks were extracted from aa-workshop at `d44db597`. The framework dependencies, clj-kondo hooks and application-facing skills come from Grain at `f7c42841`. Update those together and preserve the local read-model version policy. See [the contributor instructions](AGENTS.md) and [the Grain workflow](.agents/skills/grain/SKILL.md).
+
+## Allium
+
+The project includes the seven upstream Allium skills and their references under `.agents/skills/`, also visible through `.claude/skills/`. They are pinned to [JUXT Allium revision 7f615cef](https://github.com/juxt/allium/tree/7f615cef94a189bc4153b3f510517a71220d5fe2/skills). The starter specification uses language version 3 and was checked with [Allium CLI 3.7.2](https://github.com/juxt/allium-tools/releases/tag/v3.7.2).
+
+```sh
+allium check components/status-service/status-service.allium
+allium analyse components/status-service/status-service.allium
+```
