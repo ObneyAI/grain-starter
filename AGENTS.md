@@ -2,7 +2,7 @@
 
 Use Clojure for the application and its Polylith tests. Use Babashka or shell for tooling. Python and Ruby are prohibited throughout the project, including one-off development commands, generators, test harnesses, hooks and CI.
 
-Keep the README focused on running and using Statekeeper. Put contributor rules in this file or the relevant project skill and link to them from the README.
+Write the README for people discovering Statekeeper. Introduce the project and link to task-oriented guides in `docs/`. Put human how-to instructions in those guides and contributor rules in this file or the relevant project skill.
 
 ## Behaviour and service ownership
 
@@ -51,6 +51,6 @@ A Grain view can opt a Starbase dialog into browser-agent actions with `statekee
 
 ## Verification
 
-Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The [test skill](.agents/skills/test/SKILL.md) covers browser setup, test placement and suite selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint bases components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.
+Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The [test skill](.agents/skills/test/SKILL.md) covers test placement and suite selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint bases components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.
 
 Use explicit namespace dependencies, define functions before use and preserve event history. The lints reject `requiring-resolve`, `declare`, SQL deletion statements and unconstrained named Malli schemas. Use docstrings or standalone framed section headings for Clojure documentation. Reader discards belong in development code. Install the staged-content checks once per clone with `./scripts/install-hooks.sh`.
