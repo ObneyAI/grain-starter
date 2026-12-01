@@ -78,6 +78,11 @@
           (finally (app/stop app))))
       (finally (doseq [file (reverse (file-seq dir))] (io/delete-file file))))))
 
+(deftest development-delivery
+  (let [dev (config/load-env {:env "dev" :email/provider nil :email/from nil})]
+    (is (email/sender? (:email/sender (auth-config/settings dev))))
+    (is (email/sender? (:email/sender (auth-config/settings (assoc dev :email/provider "mailpit")))))))
+
 (deftest delivery-configuration
   (let [base {:env "production" :auth/public-origin "https://statekeeper.example.org"
               :auth/signing-secret (str (random-uuid)) :email/from "sign-in@example.org"}]
@@ -86,6 +91,7 @@
     (let [other (reify protocol/Email (send! [_ _]))]
       (is (identical? other (:email/sender (auth-config/settings (assoc base :email/sender other))))))
     (doseq [invalid [(dissoc base :auth/signing-secret) (dissoc base :email/from)
+                     (assoc base :email/provider "mailpit") (assoc base :email/provider "typo")
                      (assoc base :email/sender identity) (assoc base :email/send! identity)
                      (assoc base :auth/public-origin "http://statekeeper.example.org")]]
       (is (thrown? clojure.lang.ExceptionInfo (auth-config/settings invalid))))))

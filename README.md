@@ -83,7 +83,13 @@ allium analyse statekeeper.allium
 
 Visit `/auth/sign-in` to request a link for a provisioned mailbox. The page gives the same acknowledgement for registered and unregistered addresses. Each link expires after 30 minutes and can establish one session. The HTTP-only session cookie lasts 24 hours. Signing out revokes the account's current sessions, and disabling the account also prevents pending links from working.
 
-The Grain processor delivers through the `Email` protocol. The web base builds an Amazon SES sender from the settings below. To use another delivery target, implement `statekeeper.email.interface.protocol/Email` and pass the instance under `:email/sender` in the settings map for `statekeeper.web-api.core/start`. Its `send!` method receives `{:to address :subject subject :text body}` and throws on delivery failure.
+### Local development inbox
+
+From the repository root, run `docker compose up -d mailpit`, then start the Clojure app as described above. Provision a test address using the command below and request a link at `http://127.0.0.1:8080/auth/sign-in`. Open the message at `http://127.0.0.1:8025` and follow the link. The Compose service exposes the inbox and send API on loopback. Development selects Mailpit automatically and requires no AWS credentials. Run `docker compose down` to remove the local inbox and its messages.
+
+### Delivery configuration
+
+The Grain processor delivers through the `Email` protocol. To use another delivery target, implement `statekeeper.email.interface.protocol/Email` and pass the instance under `:email/sender` in the settings map for `statekeeper.web-api.core/start`. Its `send!` method receives `{:to address :subject subject :text body}` and throws on delivery failure.
 
 Set these values through yogthos/config before enabling delivery:
 
@@ -91,7 +97,9 @@ Set these values through yogthos/config before enabling delivery:
 | --- | --- |
 | `AUTH__PUBLIC_ORIGIN` | The application's HTTPS origin, used to build email links. Development also accepts HTTP on loopback. |
 | `AUTH__SIGNING_SECRET` | A stable, randomly generated secret of at least 32 characters. Development generates a temporary key when omitted. |
-| `EMAIL__FROM` | An SES-verified sender. Without a sender, development returns HTTP 503 for link requests. |
+| `EMAIL__PROVIDER` | Defaults to `mailpit` in development and `ses` elsewhere. Mailpit is available only in development. |
+| `EMAIL__MAILPIT_URL` | Mailpit origin, default `http://127.0.0.1:8025`. |
+| `EMAIL__FROM` | Sender address. Mailpit defaults to `sign-in@statekeeper.test`. SES requires an explicitly configured, verified sender. |
 | `EMAIL__REGION` | AWS region of the sender, or use the AWS default region. Supply SES credentials through the AWS credential chain. |
 
 From a trusted development nREPL attached to the running application, provision an account once. Use the deactivation command below to withdraw access.

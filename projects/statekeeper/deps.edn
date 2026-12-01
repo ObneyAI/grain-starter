@@ -1,5 +1,6 @@
 {:paths []
  :deps {poly/email {:local/root "../../components/email"}
+        poly/email-mailpit {:local/root "../../components/email-mailpit"}
         poly/email-ses {:local/root "../../components/email-ses"}
         poly/jwt {:local/root "../../components/jwt"}
         poly/status-service {:local/root "../../components/status-service"}

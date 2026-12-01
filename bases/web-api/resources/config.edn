@@ -1,6 +1,9 @@
 {:env "dev"
  :auth/public-origin "http://127.0.0.1:8080"
  :auth/signing-secret nil
+ :email/provider nil
+ :email/mailpit-url "http://127.0.0.1:8025"
+ :email/mailpit-from "sign-in@statekeeper.test"
  :email/from nil
  :email/region nil
  :ui/asset-root "/assets"

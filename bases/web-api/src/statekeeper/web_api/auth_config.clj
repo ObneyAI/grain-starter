@@ -1,6 +1,7 @@
 (ns statekeeper.web-api.auth-config
   (:require [clojure.string :as str]
             [statekeeper.email.interface :as email]
+            [statekeeper.email-mailpit.interface :as mailpit]
             [statekeeper.email-ses.interface :as ses])
   (:import [java.net URI]
            [java.security SecureRandom]
@@ -11,14 +12,23 @@
     (.nextBytes (SecureRandom.) key)
     (.encodeToString (Base64/getEncoder) key)))
 
+(defn- configured-sender [config dev?]
+  (let [provider (keyword (or (:email/provider config) (if dev? :mailpit :ses)))
+        from (:email/from config)]
+    (case provider
+      :mailpit (if dev?
+                 (mailpit/sender (or from (:email/mailpit-from config)) (:email/mailpit-url config))
+                 (throw (ex-info "Mailpit delivery requires the dev environment" {})))
+      :ses (when (seq from) (ses/sender from (:email/region config)))
+      (throw (ex-info "Unknown email provider" {:provider provider})))))
+
 (defn settings [config]
   (let [dev? (= "dev" (name (:env config)))
         origin (URI. (:auth/public-origin config))
         secret (or (:auth/signing-secret config) (when dev? (dev-secret)))
-        from (:email/from config)
         sender (if (contains? config :email/sender)
                  (:email/sender config)
-                 (when (seq from) (ses/sender from (:email/region config))))]
+                 (configured-sender config dev?))]
     (when-not (and (.getHost origin) (nil? (.getUserInfo origin))
                    (nil? (.getQuery origin)) (nil? (.getFragment origin))
                    (contains? #{"" "/"} (.getPath origin))

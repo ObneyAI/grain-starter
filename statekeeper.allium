@@ -17,6 +17,11 @@ contract GrainApplication {
         -- preserving keyboard focus and unsaved input. Dismissing it restores
         -- focus to the trigger and can send a command through the page.
 
+    @invariant LocalDevelopmentEmail
+        -- In development, a provisioned account can receive and redeem its sign-in
+        -- link through the local Mailpit inbox without cloud credentials. Production
+        -- never selects the development inbox.
+
     @invariant Stop
         -- Stopping releases the HTTP listener, scheduled work, cache and
         -- event store. A failed start releases resources already acquired.

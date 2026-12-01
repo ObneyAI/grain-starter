@@ -10,7 +10,7 @@ Prefer the service that owns the behaviour. Review new service boundaries with t
 
 ## Foundation components
 
-When a foundation capability can target multiple providers or backends, define its Clojure protocol in a provider-neutral Polylith component. Consumers call that component’s public interface. Each target implements the protocol, and the base supplies the selected implementation. Exercise substitution through the same consumer in the owning Polylith suite. For example, magic-link delivery accepts an `Email` implementation, with SES in production and a recording sender in the HTTP test.
+When a foundation capability can target multiple providers or backends, define its Clojure protocol in a provider-neutral Polylith component. Consumers call that component’s public interface. Each target implements the protocol, and the base supplies the selected implementation. Exercise substitution through the same consumer in the owning Polylith suite. For example, magic-link delivery accepts an `Email` implementation, with Mailpit for local development, SES available for deployments and a recording sender in the HTTP test.
 
 ## Runtime and configuration
 

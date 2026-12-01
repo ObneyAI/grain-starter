@@ -2,6 +2,7 @@
  :aliases
  {:dev {:extra-paths ["development/src"]
         :extra-deps {poly/email {:local/root "components/email"}
+                     poly/email-mailpit {:local/root "components/email-mailpit"}
                      poly/email-ses {:local/root "components/email-ses"}
                      poly/jwt {:local/root "components/jwt"}
                      poly/status-service {:local/root "components/status-service"}
@@ -9,7 +10,7 @@
                      poly/web-api {:local/root "bases/web-api"}}
         :jvm-opts ["--add-opens=java.base/java.nio=ALL-UNNAMED"
                    "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED"]}
-  :test {:extra-paths ["components/email-ses/test" "components/jwt/test" "components/status-service/test" "components/user-service/test"
+  :test {:extra-paths ["components/email-mailpit/test" "components/email-ses/test" "components/jwt/test" "components/status-service/test" "components/user-service/test"
                        "bases/web-api/test"]}
   :nrepl {:main-opts ["-m" "nrepl.cmdline" "--bind" "127.0.0.1"]}
   :poly {:extra-deps {polylith/clj-poly {:mvn/version "0.2.22"}}
