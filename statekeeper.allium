@@ -32,6 +32,14 @@ contract StatusProbe {
 
 -- Magic-link authentication
 
+contract AccountEmailAddress {
+    @invariant ValidMailbox
+        -- Provisioning and sign-in accept a single WHATWG HTML email address of at most
+        -- 254 characters after trimming surrounding whitespace. Accounts use the
+        -- lowercase address as their lookup key. An invalid address cannot create
+        -- an account or receive a sign-in link.
+}
+
 entity Account {
     email: String
     active: Boolean

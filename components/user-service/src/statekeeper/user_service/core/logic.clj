@@ -1,17 +1,20 @@
 (ns statekeeper.user-service.core.logic
   (:require [ai.obney.grain.event-store-v3.interface :as es]
-            [clojure.string :as str]
             [statekeeper.jwt.interface :as jwt]
             [statekeeper.user-service.core.events :as events])
   (:import java.nio.charset.StandardCharsets java.time.Instant java.util.Locale java.util.UUID))
 
 (defn now [] (.getEpochSecond (Instant/now)))
 
+(def ^:private email-pattern
+  "WHATWG HTML single email address syntax (https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address)."
+  #"[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*")
+
 (defn normalize [address]
   (when (string? address)
-    (let [email (.toLowerCase (str/trim address) Locale/ROOT)]
-      (when (and (<= (count email) 254) (re-matches #"[^\s@<>\p{Cntrl}]+@[^\s@<>\p{Cntrl}]+" email))
-        email))))
+    (let [email (.strip ^String address)]
+      (when (and (<= (count email) 254) (re-matches email-pattern email))
+        (.toLowerCase email Locale/ROOT)))))
 
 (defn account-state [state event]
   (assoc
@@ -40,9 +43,9 @@
 
 (defn delivery [ctx event]
   (let [expires (+ (:issued-at event) 1800)]
-    (when (< (now) expires)
+    (when-let [address (and (< (now) expires) (normalize (:email-address event)))]
       (let [token (signed-token ctx "magic-link" event {:link-id (str (:link-id event))} expires)]
         ((:email/send! ctx)
-         {:to (:email-address event) :subject "Your Statekeeper sign-in link"
+         {:to address :subject "Your Statekeeper sign-in link"
           :text (str "Sign in to Statekeeper within 30 minutes:\n\n"
                      (:auth/origin ctx) "/auth/verify?jwt=" token)})))))
