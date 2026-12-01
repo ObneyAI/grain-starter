@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+repository=$(pwd)
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/grain-pre-commit.XXXXXX")
+trap 'rm -rf "$snapshot"' 0
+trap 'exit 1' HUP INT TERM
+
+mkdir -p "$snapshot/tree/components"
+git ls-files --cached -z > "$snapshot/paths"
+git checkout-index --all --prefix="$snapshot/tree/"
+
+echo "Running repository lints against staged content..."
+sh "$snapshot/tree/scripts/lint.sh" "$snapshot/paths"
+bb "$snapshot/tree/scripts/lint_base_changes.bb" check "$repository"

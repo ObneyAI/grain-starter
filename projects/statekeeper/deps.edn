@@ -1,0 +1,3 @@
+{:paths []
+ :deps {poly/status-service {:local/root "../../components/status-service"}}
+ :aliases {:test {:extra-paths ["test"]}}}

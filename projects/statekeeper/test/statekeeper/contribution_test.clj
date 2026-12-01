@@ -1,0 +1,103 @@
+(ns statekeeper.contribution-test
+  (:require [clojure.java.io :as io]
+            [clojure.java.shell :as sh]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]])
+  (:import [java.nio.file Files]
+           [java.nio.file.attribute FileAttribute]))
+
+(defn command [dir & args]
+  (apply sh/sh (concat args [:dir dir])))
+
+(defn checked [dir & args]
+  (let [{:keys [exit err out]} (apply command dir args)]
+    (when-not (zero? exit)
+      (throw (ex-info (str out err) {:command args :exit exit})))
+    out))
+
+(defn write-file [repo path content]
+  (let [file (io/file repo path)]
+    (io/make-parents file)
+    (spit file content)))
+
+(defn copy-tools [repo]
+  (doseq [path (concat ["workspace.edn" ".githooks/pre-commit"]
+                       (map str (filter #(.isFile %) (file-seq (io/file "scripts")))))]
+    (let [dest (io/file repo path)]
+      (io/make-parents dest)
+      (io/copy (io/file path) dest)))
+  (.setExecutable (io/file repo ".githooks/pre-commit") true))
+
+(defn with-repository [f]
+  (let [repo (.toFile (Files/createTempDirectory "grain hook " (make-array FileAttribute 0)))]
+    (try
+      (copy-tools repo)
+      (.mkdirs (io/file repo "components"))
+      (checked repo "git" "init" "--quiet")
+      (checked repo "git" "config" "user.name" "Fixture")
+      (checked repo "git" "config" "user.email" "fixture@example.invalid")
+      (checked repo "git" "config" "commit.gpgsign" "false")
+      (checked repo "sh" "scripts/install-hooks.sh")
+      (checked repo "git" "add" ".")
+      (f repo)
+      (finally
+        (doseq [file (reverse (file-seq repo))] (io/delete-file file))))))
+
+(defn commit-result [repo]
+  (let [{:keys [out err exit]} (command repo "git" "commit" "--quiet" "-m" "fixture")]
+    [exit (str out err)]))
+
+(deftest hook-checks-index
+  (with-repository
+    (fn [repo]
+      (let [path "development/src/subscriptions.clj"
+            invalid "(def subscriptions {:grain/read-models {:fixture/items 2}})"
+            valid "(def subscriptions {:grain/read-models {:fixture/items 1}})"]
+        (write-file repo path invalid)
+        (checked repo "git" "add" path)
+        (write-file repo path valid)
+        (let [[exit report] (commit-result repo)]
+          (is (pos? exit))
+          (is (str/includes? report "must use literal version 1") report)
+          (is (= valid (slurp (io/file repo path))))
+          (is (= invalid (checked repo "git" "show" (str ":" path)))))
+        (checked repo "git" "add" path)
+        (write-file repo "unstaged.py" "")
+        (is (zero? (first (commit-result repo))))
+        (testing "a forbidden staged path outside the application is checked"
+          (checked repo "git" "add" "unstaged.py")
+          (io/delete-file (io/file repo "unstaged.py"))
+          (let [[exit report] (commit-result repo)]
+            (is (pos? exit))
+            (is (str/includes? report "unstaged.py") report)))))))
+
+(deftest base-review-covers-exact-staged-change
+  (with-repository
+    (fn [repo]
+      (let [path "bases/fixture/deps.edn"]
+        (write-file repo path "{}")
+        (checked repo "git" "add" path)
+        (let [[exit report] (commit-result repo)
+              fingerprint (second (re-find #"Review fingerprint: ([0-9a-f]{64})" report))]
+          (is (pos? exit))
+          (is (some? fingerprint) report)
+          (when fingerprint
+            (checked repo "bb" "scripts/lint_base_changes.bb" "approve" fingerprint
+                     "Fixture reviewer" "Fixture wiring")
+            (write-file repo path "{:paths []}")
+            (checked repo "git" "add" path)
+            (is (pos? (first (commit-result repo))))
+            (write-file repo path "{}")
+            (checked repo "git" "add" path)
+            (is (zero? (first (commit-result repo))))))))))
+
+(deftest read-model-versions
+  (with-repository
+    (fn [repo]
+      (doseq [[source expected] [["(r/defreadmodel :sample rows {:version 1} [s e] s)" 0]
+                                 ["(r/defreadmodel :sample rows {:version 2} [s e] s)" 1]
+                                 ["{:grain/read-models (r/query-models query)}" 0]
+                                 ["{:grain/read-models {:sample/rows current-version}}" 1]]]
+        (write-file repo "fixture.clj" source)
+        (is (= expected (:exit (command repo "bb" "scripts/lint_read_model_versions.bb"
+                                        "fixture.clj"))) source)))))

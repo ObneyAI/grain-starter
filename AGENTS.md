@@ -1,0 +1,24 @@
+# Working in Statekeeper
+
+Use Clojure for the application and its Polylith tests. Use Babashka or shell for tooling. Python is prohibited throughout the project, including one-off development commands, generators, test harnesses, hooks and CI.
+
+## Behaviour and service ownership
+
+Start each change by checking the relevant Allium specification, or capture new behaviour with the Allium workflow. The status service's spec lives beside its implementation. Use Allium for behavioural obligations and the Grain Event Model for service topology. Validate changed specifications with `allium check <file>`, reconcile the delivered behaviour and run the relevant Polylith suites before finishing. For a change with no observable effect, identify the spec inspected and explain why it still holds.
+
+Prefer the service that owns the behaviour. Review new service boundaries with the decide-new-or-existing-service skill and update the service list in `scripts/lint_service_components.bb` when a new boundary is approved. Cross brick boundaries through public interfaces. Bases assemble adapters, transport and lifecycle. Staged base changes follow the reconsider-base-change skill and require review of the exact proposal.
+
+## Grain conventions
+
+- Load the service interface before registry validation. Define a service's named input schemas in `interface/schemas.clj`. Use concrete Malli types. Events own their payload schemas and keyed projections own their state and result schemas.
+- Place declarations directly in their service's `core/` directory. Use `commands.clj`, `events.clj`, `read_models.clj`, `queries.clj`, `processors.clj`, `periodic_tasks.clj` and `event_model.clj` as needed.
+- Put backend calculations in `core/logic.clj`, Grain runtime access in the matching declaration file, and pure page or fragment rendering in the service's single `views.clj`. Keep interfaces thin.
+- **Keep all application read models and their subscriptions at version 1.** Rebuild affected projection caches from event history when reducers, indexes or stored shapes change. Preserve dependency-owned versions.
+- Validate command inputs before invoking commands. Inspect emitted events and the resulting projection. Apply authorization to account-scoped reads and writes at the adapter boundary. Carry tenant identity in Grain's context. Live Datastar pages declare the read models they subscribe to.
+- Use nREPL MCP for agent interaction with a running system. Reload only the edited application namespaces. Rebuild routes or restart the application when registration or wiring changes.
+
+## Verification
+
+Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The test skill explains change selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.
+
+Use explicit namespace dependencies, define functions before use and preserve event history. The lints reject `requiring-resolve`, `declare`, SQL deletion statements and unconstrained named Malli schemas. Use docstrings or standalone framed section headings for Clojure documentation. Reader discards belong in development code. Install the staged-content checks with `./scripts/install-hooks.sh`.

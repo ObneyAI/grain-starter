@@ -1,0 +1,15 @@
+{:paths []
+ :aliases
+ {:dev {:extra-paths ["development/src"]
+        :extra-deps {poly/status-service {:local/root "components/status-service"}
+                     obneyai/grain-code-agent-tools
+                     {:git/url "https://github.com/ObneyAI/grain.git"
+                      :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+                      :deps/root "projects/grain-code-agent-tools"}}
+        :jvm-opts ["--add-opens=java.base/java.nio=ALL-UNNAMED"
+                   "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED"]}
+  :test {:extra-paths ["components/status-service/test"]}
+  :nrepl {:extra-deps {nrepl/nrepl {:mvn/version "1.5.1"}}
+          :main-opts ["-m" "nrepl.cmdline" "--bind" "127.0.0.1"]}
+  :poly {:extra-deps {polylith/clj-poly {:mvn/version "0.2.22"}}
+         :main-opts ["-m" "polylith.clj.core.poly-cli.core"]}}}
