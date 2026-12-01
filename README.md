@@ -67,3 +67,25 @@ allium check components/status-service/status-service.allium
 allium analyse components/status-service/status-service.allium
 allium check projects/statekeeper/runtime.allium
 ```
+
+## Magic-link sign-in
+
+Visit `/auth/sign-in` to request a link for a provisioned mailbox. The email is delivered by the Grain processor through Amazon SES. The page gives the same acknowledgement for registered and unregistered addresses. Each link expires after 30 minutes and can establish one session. The HTTP-only session cookie lasts 24 hours. Signing out revokes the account's current sessions, and disabling the account also prevents pending links from working.
+
+Set these values through yogthos/config before enabling delivery:
+
+| Setting | Value |
+| --- | --- |
+| `AUTH__PUBLIC_ORIGIN` | The application's HTTPS origin, used to build email links. Development also accepts HTTP on loopback. |
+| `AUTH__SIGNING_SECRET` | A stable, randomly generated secret of at least 32 characters. Development generates a temporary key when omitted. |
+| `EMAIL__FROM` | An SES-verified sender. Without a sender, development returns HTTP 503 for link requests. |
+| `EMAIL__REGION` | AWS region of the sender, or use the AWS default region. Supply SES credentials through the AWS credential chain. |
+
+From a trusted development nREPL attached to the running application, provision an account once. Use the deactivation command below to withdraw access.
+
+```clojure
+(require '[ai.obney.grain.code-agent-tools.interface :as tools])
+(tools/invoke-command! {:command/name :user/provision :email-address "you@example.org"})
+```
+
+The trusted deactivation command is `:user/deactivate` with the same email field. Browser login uses `POST /auth/magic-link`, `GET /auth/verify` and `POST /auth/logout`. Authenticated Grain handlers receive the current identity in `:auth-claims`. The public sign-in flow cannot create accounts. The Polylith integration suite captures delivery in-process and exercises the complete HTTP flow.

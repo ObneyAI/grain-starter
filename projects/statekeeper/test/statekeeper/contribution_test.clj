@@ -65,10 +65,14 @@
         (write-file repo "unstaged.py" "")
         (is (zero? (first (commit-result repo))))
         (testing "a forbidden staged path outside the application is checked"
-          (checked repo "git" "add" "unstaged.py")
+          (write-file repo "Gemfile" "")
+          (write-file repo "runner" "#!/usr/bin/env ruby\n")
+          (checked repo "git" "add" "unstaged.py" "Gemfile" "runner")
           (io/delete-file (io/file repo "unstaged.py"))
           (let [[exit report] (commit-result repo)]
             (is (pos? exit))
+            (is (str/includes? report "Gemfile") report)
+            (is (str/includes? report "runner") report)
             (is (str/includes? report "unstaged.py") report)))))))
 
 (deftest base-review-covers-exact-staged-change

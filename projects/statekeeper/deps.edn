@@ -1,5 +1,8 @@
 {:paths []
- :deps {poly/status-service {:local/root "../../components/status-service"}
+ :deps {poly/email-ses {:local/root "../../components/email-ses"}
+        poly/jwt {:local/root "../../components/jwt"}
+        poly/status-service {:local/root "../../components/status-service"}
+        poly/user-service {:local/root "../../components/user-service"}
         poly/web-api {:local/root "../../bases/web-api"}}
  :aliases {:run {:main-opts ["-m" "statekeeper.web-api.core"]
                  :jvm-opts ["--add-opens=java.base/java.nio=ALL-UNNAMED"

@@ -21,7 +21,9 @@
             [integrant.core :as ig]
             [io.pedestal.http :as http]
             [nrepl.server :as nrepl]
-            [statekeeper.status-service.interface])
+            [statekeeper.status-service.interface]
+            [statekeeper.web-api.auth-config :as auth-config]
+            [statekeeper.web-api.auth-http :as auth-http])
   (:import [java.nio.file Files]
            [java.nio.file.attribute FileAttribute]))
 
@@ -74,11 +76,14 @@
     :http/port port
     :http/join? false
     :http/routes
-    (set/union (commands/routes context)
+    (auth-http/with-session
+     context
+     (set/union (auth-http/routes context)
+               (commands/routes context)
                (queries/routes context)
                (datastar/routes context)
                #{["/actions" :post [(datastar/action-handler context {})] :route-name ::actions]
-                 ["/healthcheck" :get (fn [_] {:status 200 :body "OK"}) :route-name ::health]})}))
+                 ["/healthcheck" :get (fn [_] {:status 200 :body "OK"}) :route-name ::health]}))}))
 (defmethod ig/halt-key! ::http [_ server] (web/stop server))
 
 (defmethod ig/init-key ::nrepl [_ {:keys [port]}]
@@ -104,9 +109,10 @@
                             :event-pubsub (ig/ref ::pubsub)}
              ::cache {:map-size (* 1024 1024 (:cache-map-size-mb settings))}
              ::tailer {:event-store (ig/ref ::event-store) :event-pubsub (ig/ref ::pubsub)}
-             ::context {:tenant-id tenant-id :event-store (ig/ref ::event-store)
+             ::context (merge (auth-config/settings settings)
+                              {:tenant-id tenant-id :event-store (ig/ref ::event-store)
                         :cache (ig/ref ::cache) :event-pubsub (ig/ref ::pubsub)
-                        :event-tailer (ig/ref ::tailer)}
+                        :event-tailer (ig/ref ::tailer)})
              ::control-plane {:context (ig/ref ::context)}
              ::periodic {:context (ig/ref ::context)}
              ::http {:port (:webserver/http-port settings)

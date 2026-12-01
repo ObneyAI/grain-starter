@@ -1,0 +1,2 @@
+{:paths ["src"]
+ :deps {poly/jwt {:local/root "../jwt"}}}

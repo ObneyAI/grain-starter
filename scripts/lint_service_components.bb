@@ -7,7 +7,7 @@
             [clojure.string :as str]))
 
 (def allowed-services
-  (sorted-set "status-service"))
+  (sorted-set "status-service" "user-service"))
 
 (defn unapproved-components [root]
   (when-not (fs/directory? root)

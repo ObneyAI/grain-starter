@@ -1,6 +1,6 @@
 # Working in Statekeeper
 
-Use Clojure for the application and its Polylith tests. Use Babashka or shell for tooling. Python is prohibited throughout the project, including one-off development commands, generators, test harnesses, hooks and CI.
+Use Clojure for the application and its Polylith tests. Use Babashka or shell for tooling. Python and Ruby are prohibited throughout the project, including one-off development commands, generators, test harnesses, hooks and CI.
 
 ## Behaviour and service ownership
 
