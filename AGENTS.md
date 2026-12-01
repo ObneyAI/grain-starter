@@ -8,6 +8,12 @@ Start each change by checking the relevant Allium specification, or capture new 
 
 Prefer the service that owns the behaviour. Review new service boundaries with the decide-new-or-existing-service skill and update the service list in `scripts/lint_service_components.bb` when a new boundary is approved. Cross brick boundaries through public interfaces. Bases assemble adapters, transport and lifecycle. Staged base changes follow the reconsider-base-change skill and require review of the exact proposal.
 
+## Runtime and configuration
+
+The `web-api` base owns Grain package coordinates, application lifecycle and HTTP wiring. Pin all Grain packages to the same Git revision in `bases/web-api/deps.edn`. Compose the base and service bricks in both the application project and development project.
+
+Use `yogthos/config` for application configuration. Put defaults in `bases/web-api/resources/config.edn`. Read `config.core/env` at the application boundary and pass the relevant settings into each resource. In tests, use `config.core/load-env` with explicit overrides. Keep secrets in deployment configuration.
+
 ## Grain conventions
 
 - Load the service interface before registry validation. Define a service's named input schemas in `interface/schemas.clj`. Use concrete Malli types. Events own their payload schemas and keyed projections own their state and result schemas.
@@ -19,6 +25,6 @@ Prefer the service that owns the behaviour. Review new service boundaries with t
 
 ## Verification
 
-Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The test skill explains change selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.
+Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The test skill explains change selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint bases components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.
 
 Use explicit namespace dependencies, define functions before use and preserve event history. The lints reject `requiring-resolve`, `declare`, SQL deletion statements and unconstrained named Malli schemas. Use docstrings or standalone framed section headings for Clojure documentation. Reader discards belong in development code. Install the staged-content checks with `./scripts/install-hooks.sh`.

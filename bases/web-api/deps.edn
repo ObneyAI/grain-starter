@@ -1,0 +1,33 @@
+{:paths ["src" "resources"]
+ :deps {yogthos/config {:mvn/version "1.2.1"}
+        integrant/integrant {:mvn/version "0.13.1"}
+        nrepl/nrepl {:mvn/version "1.5.1"}
+        obneyai/grain-core-v2
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-core-v2"}
+        obneyai/grain-event-store-sqlite-v3
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-event-store-sqlite-v3"}
+        obneyai/grain-event-store-postgres-v3
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-event-store-postgres-v3"}
+        obneyai/grain-event-model
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-event-model"}
+        obneyai/grain-control-plane
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-control-plane"}
+        obneyai/grain-datastar
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-datastar"}
+        obneyai/grain-code-agent-tools
+        {:git/url "https://github.com/ObneyAI/grain.git"
+         :git/sha "f7c428410023063cce9936b4e788cba0bf197502"
+         :deps/root "projects/grain-code-agent-tools"}}
+ :aliases {:test {:extra-paths ["test"]}}}
