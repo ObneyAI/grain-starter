@@ -113,6 +113,12 @@ rule DeactivateAccount {
 
 -- Repository conventions
 
+contract SchemaDeclarations {
+    @invariant ConcreteShapes
+        -- Repository checks reject catch-all value types and containers with
+        -- unspecified contents in application schemas, including nested schemas.
+}
+
 contract SpecificationLayout {
     @invariant SingleSpecification
         -- The repository contains exactly one Allium file, statekeeper.allium at its root.

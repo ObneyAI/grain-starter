@@ -1,98 +1,132 @@
 #!/usr/bin/env bb
-
 (ns lint-no-any-schemas
-  "Check named Malli schemas for unconstrained types."
+  "Check application schema declarations against the Malli 0.17.0 registry policy."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [rewrite-clj.zip :as z]))
+            [edamame.core :as reader]))
 
-(def default-roots ["components" "bases"])
-(def schemas-file-re #"(^|/)interface/(?:[^/]+/)*schemas\.clj$")
+(load-file (str (fs/path (fs/parent *file*) "lint_logic_files.bb")))
+(require '[lint-logic-files :as source])
 
-(defn- any-token?
-  "True when `zloc` is the exact keyword `:any` — not `:any-checked?` or any
-   other keyword that merely starts with \"any\"."
-  [zloc]
-  (and (= :token (z/tag zloc))
-       (= :any (z/sexpr zloc))))
+(def catch-alls #{:any :some})
+(def generic-predicates
+  '#{any? some? associative? coll? empty? indexed? list? map? seq? seqable? sequential? set? vector?})
+(def required-children {:map-of 2 :vector 1 :set 1 :sequential 1 :seqable 1 :every 1})
 
-(defn- node-seq [src]
-  (->> (z/of-string src {:track-position? true})
-       (iterate z/next)
-       (take-while (complement z/end?))))
+(defn unquote-form [form]
+  (if (and (seq? form) (#{'quote 'var} (first form))) (second form) form))
 
-(defn- field-name
-  "The field name a matched `:any` types — the leading keyword of its enclosing
-   `[field-name ... :any]` vector, or nil if the shape doesn't match."
-  [any-zloc]
-  (let [parent (z/up any-zloc)]
-    (when (and parent (= :vector (z/tag parent)))
-      (let [head (z/down parent)]
-        (when (and head (= :token (z/tag head)) (keyword? (z/sexpr head)))
-          (z/sexpr head))))))
+(defn generic-predicate? [form]
+  (let [sym (unquote-form form)]
+    (and (symbol? sym) (contains? #{nil "clojure.core" "cljs.core"} (namespace sym))
+         (contains? generic-predicates (symbol (name sym))))))
 
-(defn- defschemas-map-entries
-  "For a `(defschemas name {...})` top-level form zloc, return
-   [schema-key value-zloc] pairs from its map literal."
-  [form-zloc]
-  (let [map-zloc (some-> form-zloc z/down z/right z/right)]
-    (when (and map-zloc (= :map (z/tag map-zloc)))
-      (loop [k (z/down map-zloc) acc []]
-        (if (nil? k)
-          acc
-          (let [v (z/right k)]
-            (recur (some-> v z/right)
-                   (conj acc [(z/sexpr k) v]))))))))
+(defn read-source [file platform]
+  (let [forms (reader/parse-string-all (slurp file)
+                {:all true :auto-resolve-ns true :read-cond :allow :features #{platform}})]
+    {:file file :forms forms :info (source/ns-info forms)}))
 
-(defn- defschemas-form? [zloc]
-  (and (= :list (z/tag zloc))
-       (let [head (z/down zloc)]
-         (and head (= :token (z/tag head)) (let [op (z/sexpr head)] (and (symbol? op) (= "defschemas" (name op))))))))
+(defn definitions [sources]
+  (into {}
+        (for [{:keys [forms info] :as source} sources
+              form forms
+              :when (and (seq? form) (#{'def 'defonce} (first form)) (symbol? (second form)))]
+          [(symbol (str (:namespace info)) (name (second form)))
+           (assoc (select-keys source [:file :info]) :form (last form))])))
 
-(defn- any-hits-in-file [file src]
-  (->> (node-seq src)
-       (filter defschemas-form?)
-       (mapcat defschemas-map-entries)
-       (mapcat (fn [[schema-key value-zloc]]
-                 (for [zloc (node-seq (z/string value-zloc))
-                       :when (any-token? zloc)]
-                   {:file file :schema-key schema-key :field (field-name zloc)})))))
+(defn definition [ctx sym]
+  (some #(when-let [entry (get (:defs ctx) %)]
+           (when-not (contains? (:seen ctx) %)
+             (merge ctx entry {:seen (conj (:seen ctx) %)})))
+        (source/resolve-symbols (:info ctx) sym)))
 
-(defn- schemas-files [roots]
+(defn entry-schema [entry]
+  (if (vector? entry)
+    (let [[k & more] entry]
+      (if (or (empty? more) (and (= 1 (count more)) (map? (first more)))) k (last more)))
+    entry))
+
+(def entry-types #{:map :multi :orn :catn :altn})
+(def literal-types #{:enum := :not= :> :>= :< :<= :re :ref})
+
+(defn resolve-form [ctx form]
+  (loop [ctx ctx form (unquote-form form)]
+    (cond
+      (and (seq? form)
+           (contains? (source/resolve-symbols (:info ctx) (first form)) 'malli.core/schema))
+      (recur ctx (unquote-form (second form)))
+
+      (symbol? form)
+      (if-let [target (definition ctx form)]
+        (recur target (unquote-form (:form target)))
+        [ctx form])
+
+      :else [ctx form])))
+
+(defn schema-hits [ctx form]
+  (let [[ctx schema] (resolve-form ctx form)
+        [t & tail] (if (vector? schema) schema [schema])
+        props (when (map? (first tail)) (first tail))
+        xs (if (or props (nil? (first tail))) (rest tail) tail)
+        missing? (or (and (= t :map) (empty? xs) (not (true? (:closed props))))
+                     (< (count xs) (get required-children t 0)))
+        predicate (if (= t :fn) (second (resolve-form ctx (first xs))) t)
+        hit (cond (generic-predicate? predicate) (unquote-form predicate)
+                  (or (catch-alls t) missing?) t)
+        children (cond
+                   (or (literal-types t) (= t :fn)) []
+                   (entry-types t) (map entry-schema xs)
+                   (= t :select-keys) (take 1 xs)
+                   :else xs)]
+    (concat
+     (when hit [[(:file ctx) (:label ctx) hit]])
+     (mapcat #(schema-hits ctx %) (concat (vals (:registry props)) children)))))
+
+(defn options-hits [ctx form]
+  (let [[ctx options] (resolve-form ctx form)]
+    (for [k [:schema :state-schema :result-schema]
+          :when (and (map? options) (contains? options k))
+          hit (schema-hits ctx (get options k))]
+      hit)))
+
+(defn declaration-hits [ctx form]
+  (when (and (seq? form) (symbol? (first form)))
+    (let [[op owner arg] form
+          ctx (assoc ctx :label owner)]
+      (case (name op)
+        "defschemas"
+        (let [[ctx registry] (resolve-form ctx arg)]
+          (when (map? registry)
+            (mapcat (fn [[k schema]] (schema-hits (assoc ctx :label k) schema)) registry)))
+        ("defevent" "defreadmodel") (options-hits ctx (nth form 3 nil))
+        "defeventmodel"
+        (let [[ctx model] (resolve-form ctx arg)]
+          (for [group [:commands :events :queries :read-models :todo-processors :periodic-tasks :screens]
+                [id block] (get model group)
+                hit (options-hits (assoc ctx :label id) block)]
+            hit))
+        []))))
+
+(defn inspect [files platform]
+  (let [sources (mapv #(read-source % platform) files)
+        defs (definitions sources)]
+    (for [{:keys [info forms] :as source} sources
+          form forms
+          node (source/code-forms info form)
+          hit (declaration-hits (assoc source :defs defs) node)]
+      hit)))
+
+(defn source-files [roots]
   (->> roots
-       (mapcat (fn [root]
-                 (let [p (fs/path root)]
-                   (cond
-                     (not (fs/exists? p)) []
-                     (fs/directory? p)    (fs/glob p "**/*.clj")
-                     :else                [p]))))
-       (map str)
-       (filter #(re-find schemas-file-re %))
-       distinct
-       sort))
+       (mapcat #(if (fs/directory? %) (fs/glob % "**.{clj,cljs,cljc}") [%]))
+       (remove #(re-find #"(?:^|/)(?:target|node_modules|\.git)/" (str %)))
+       (map str) distinct sort))
 
-(defn- relativize [file]
-  (let [cwd (str (fs/cwd) "/")]
-    (if (str/starts-with? file cwd) (subs file (count cwd)) file)))
-
-(defn- scan [roots]
-  (->> (schemas-files roots)
-       (mapcat (fn [file]
-                 (any-hits-in-file (relativize file) (slurp file))))))
-
-(defn- print-group [title hits]
-  (when (seq hits)
-    (println)
-    (println title)
-    (doseq [{:keys [file schema-key field]} (sort-by (juxt :file str :schema-key) hits)]
-      (println (format "  %s  %s %s" file schema-key (or field "<field?>"))))))
-
-(defn -main [& args]
-  (let [roots (if (seq args) args (filter fs/exists? default-roots))
-        violations (scan roots)]
-    (if (seq violations)
-      (do (print-group "NEW :any usage in named schemas" violations)
-          (System/exit 1))
-      (println "OK: no new :any schema fields."))))
-
-(apply -main *command-line-args*)
+(let [files (source-files (or (seq *command-line-args*)
+                              (filter fs/exists? ["components" "bases" "projects" "development"])))
+      hits (distinct (concat (inspect (remove #(str/ends-with? % ".cljs") files) :clj)
+                             (when (some #(re-find #"\.clj[cs]$" %) files)
+                               (inspect (remove #(str/ends-with? % ".clj") files) :cljs))))]
+  (doseq [[file owner schema] hits]
+    (println (str file ": " owner " uses generic Malli schema " (pr-str schema))))
+  (if (seq hits) (System/exit 1) (println "OK: concrete Malli schema shapes.")))

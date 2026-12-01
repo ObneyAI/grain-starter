@@ -23,7 +23,7 @@
                   :reads #{:user/accounts} :produces #{:user/magic-link-verified}
                   :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "VerifyLink"}]}
-    :user/logout {:description "Logout" :schema [:map]
+    :user/logout {:description "Logout" :schema s/logout
                   :reads #{:user/accounts} :produces #{:user/logged-out}
                   :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "Logout"}]}

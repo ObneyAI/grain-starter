@@ -24,7 +24,13 @@
               [:version :int] [:revision :uuid] [:issued-at {:optional true} :int]
               [:link-id {:optional true} :uuid]])
 
+(def logout
+  [:map {:closed true}
+   [:command/name {:optional true} [:= :user/logout]]
+   [:command/id {:optional true} :uuid]
+   [:command/timestamp {:optional true} :time/offset-date-time]])
+
 (defschemas schemas
   {:user/email-address email-address
    :user/provision address :user/deactivate address :user/send-magic-link address
-   :user/verify-magic-link verification :user/logout [:map]})
+   :user/verify-magic-link verification :user/logout logout})

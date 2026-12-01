@@ -23,6 +23,16 @@ Use `yogthos/config` for application configuration. Put defaults in `bases/web-a
 - Validate command inputs before invoking commands. Inspect emitted events and the resulting projection. Apply authorization to account-scoped reads and writes at the adapter boundary. Carry tenant identity in Grain's context. Live Datastar pages declare the read models they subscribe to.
 - Use nREPL MCP for agent interaction with a running system. Reload only the edited application namespaces. Rebuild routes or restart the application when registration or wiring changes.
 
+## Malli schema policy
+
+Declare the contents of each application schema. The banned forms below come from the application’s [Malli 0.17.0 registry](https://github.com/metosin/malli/blob/0.17.0/src/malli/core.cljc#L2604).
+
+- Catch-alls: `:any`, `:some`, `any?`, `some?`.
+- Container predicates: `associative?`, `coll?`, `empty?`, `indexed?`, `list?`, `map?`, `seq?`, `seqable?`, `sequential?`, `set?`, `vector?`. The ban includes predicates used as schemas or directly in `:fn`.
+- An open `:map` needs a declared entry. Use `[:map {:closed true}]` for exactly `{}`. A `:map-of` needs both key and value schemas. `:vector`, `:set`, `:sequential`, `:seqable` and `:every` each need an element schema. These checks also apply to nested shapes.
+
+Tuples and sequence expressions describe their positions. For example, `[:tuple]` accepts exactly an empty vector. Field names, enum members and equality literals are data and may contain any keyword.
+
 ## UI components
 
 Use an existing Starbase component whenever it covers the required interaction. Check both the vendored modules and the [Starbase catalog](https://starbase.zweiundeins.gmbh/). If a suitable component is missing locally, pin and vendor it. Compose components in the owning service’s `views.clj` using their documented attributes, slots and events and Grain’s Datastar bindings.

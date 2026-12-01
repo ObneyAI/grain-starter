@@ -128,3 +128,40 @@
         (let [[exit report] (commit-result repo)]
           (is (pos? exit))
           (is (str/includes? report "(none)") report))))))
+
+(deftest malli-schema-policy
+  (with-repository
+    (fn [repo]
+      (let [dir "components/status-service/src/statekeeper/status_service/interface/"
+            path (str dir "schemas.clj")
+            source (fn [schema]
+                     (str "(ns statekeeper.status-service.interface.schemas)\n"
+                          "(def helper " (pr-str schema) ")\n"
+                          "(defschemas schemas {:fixture/data helper})\n"))
+            lint #(command repo "bb" "scripts/lint_no_any_schemas.bb" dir)
+            invalid (concat [:any :some :map :map-of :vector :set :sequential :seqable :every]
+                           '[any? some? associative? coll? empty? indexed? list? map?
+                             seq? seqable? sequential? set? vector?]
+                           [[:map] [:map nil] [:map {:closed false}] [:map-of :keyword] [:every {:min 1}]
+                            [:fn 'clojure.core/map?] '(quote coll?) '(malli.core/schema [:map])])
+            registry (into {} (map-indexed (fn [i value]
+                                             [(keyword "bad" (str "case-" i)) [:vector value]]) invalid))]
+        (write-file repo path (str "(defschemas schemas " (pr-str registry) ")"))
+        (let [{:keys [exit out]} (lint)]
+          (is (pos? exit))
+          (doseq [k (keys registry)]
+            (is (str/includes? out (str " " k " uses generic Malli schema")) (str k))))
+        (let [valid [:map [:any :string] [:map [:map-of :keyword [:set :int]]]
+                     [:tags [:enum :any :map]] [:flag [:= :some]]
+                     [:items [:every :int]] [:queue [:seqable :uuid]]
+                     [:order [:sequential :int]] [:coords [:vector [:tuple :int :int]]]
+                     [:empty [:map {:closed true}]] [:unit [:tuple]]]]
+          (write-file repo path (source [:map [:payload [:maybe :some]]]))
+          (checked repo "git" "add" path)
+          (write-file repo path (source valid))
+          (is (zero? (:exit (lint))))
+          (let [[exit report] (commit-result repo)]
+            (is (pos? exit))
+            (is (str/includes? report ":fixture/data uses generic Malli schema :some") report))
+          (checked repo "git" "add" path)
+          (is (zero? (first (commit-result repo)))))))))
