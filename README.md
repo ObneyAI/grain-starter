@@ -40,6 +40,8 @@ Set `NREPL_PORT` to start a lifecycle-owned loopback nREPL in the server process
 
 ## Browser components
 
+Use the [project’s UI component selection rule](AGENTS.md#ui-components) when adding or changing an interaction.
+
 Grain pages load the self-hosted [Datastar 1.0.5 Rocket bundle](https://github.com/starfederation/datastar/releases/tag/v1.0.5) and the [Starbase modal](https://starbase.zweiundeins.gmbh/components/modal). Service views can render `[:sb-modal ...]` in Hiccup, put Grain-bound inputs in its slots, and handle `:on/sb-close` with a Grain action. The magic-link forms remain usable with JavaScript disabled.
 
 The web base serves both modules under `/assets`. The [vendored modal](bases/web-api/resources/web-api/public/assets/starbase-modal-95880e351cf3.js) comes from [snapshot 95880e351cf3](https://starbase.zweiundeins.gmbh/c/modal@95880e351cf3/modal.bundle.min.js). Its single packaging edit resolves the bare `datastar` import to the sibling Rocket file. Preserve that relative import when updating either pin. Firefox requires import maps to precede the first module, and Grain emits its runtime module before the custom head.

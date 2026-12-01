@@ -23,6 +23,12 @@ Use `yogthos/config` for application configuration. Put defaults in `bases/web-a
 - Validate command inputs before invoking commands. Inspect emitted events and the resulting projection. Apply authorization to account-scoped reads and writes at the adapter boundary. Carry tenant identity in Grain's context. Live Datastar pages declare the read models they subscribe to.
 - Use nREPL MCP for agent interaction with a running system. Reload only the edited application namespaces. Rebuild routes or restart the application when registration or wiring changes.
 
+## UI components
+
+Use an existing Starbase component whenever it covers the required interaction. Check both the vendored modules and the [Starbase catalog](https://starbase.zweiundeins.gmbh/). If a suitable component is missing locally, pin and vendor it. Compose components in the owning service’s `views.clj` using their documented attributes, slots and events and Grain’s Datastar bindings.
+
+Build a bespoke component only when the existing components, individually or in combination, cannot deliver a specific requirement. In that change, identify the closest library component and the behaviour it cannot provide.
+
 ## Verification
 
 Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The test skill explains change selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint bases components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.

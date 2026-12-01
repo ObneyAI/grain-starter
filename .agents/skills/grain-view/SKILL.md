@@ -15,5 +15,4 @@ matches the patch target. At the query boundary, return
 - Use `(ui/refresh query-name params)` when a filter or selection changes.
   For event-driven updates, declare the query’s model subscriptions.
 
-Pass command and refresh inputs explicitly. Use a [UI component](../grain-ui-component/SKILL.md)
-when multiple views share an interaction.
+Pass command and refresh inputs explicitly. Use the [UI component guidance](../grain-ui-component/SKILL.md) when choosing an interaction, including one used by a single view.

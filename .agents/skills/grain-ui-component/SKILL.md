@@ -5,17 +5,19 @@ description: Build reusable Grain Datastar components with scoped signals and ch
 
 # Grain UI components
 
+Follow [Statekeeper’s UI component selection rule](../../../AGENTS.md#ui-components) before designing an interaction.
+
 Return Hiccup and let the enclosing view compile the whole tree. Bind local
 state with `with-signals` and pass the handle to child components that share it.
 
 ```clojure
 (require '[ai.obney.grain.datastar.ui :as ui])
 
-(defn disclosure [label content]
-  (ui/with-signals [expanded {:init false}]
-    [:div
-     [:label [:input {:type "checkbox" :bind/value expanded}] label]
-     [:div {:bind/show expanded} content]]))
+(defn edit-name-dialog [id]
+  (ui/with-signals [draft {:init ""}]
+    [:sb-modal {:id id :heading "Edit name"}
+     [:label "Name" [:input {:bind/value draft}]]
+     [:button {:type "button" :slot "footer" :data-sb-close "cancel"} "Cancel"]]))
 ```
 
 Each `with-signals` body returns one element vector. Render two instances together
