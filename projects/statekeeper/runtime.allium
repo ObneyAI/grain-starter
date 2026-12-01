@@ -10,6 +10,11 @@ contract GrainApplication {
         -- and event history. Starting again with the same storage directory
         -- preserves committed events and rebuilds disposable projection state.
 
+    @invariant BrowserComponents
+        -- A Grain page can open a Rocket dialog and refresh its content while
+        -- preserving keyboard focus and unsaved input. Dismissing it restores
+        -- focus to the trigger and can send a command through the page.
+
     @invariant Stop
         -- Stopping releases the HTTP listener, scheduled work, cache and
         -- event store. A failed start releases resources already acquired.
