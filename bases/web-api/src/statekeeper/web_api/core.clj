@@ -22,6 +22,8 @@
             [io.pedestal.http :as http]
             [nrepl.server :as nrepl]
             [statekeeper.status-service.interface]
+            [statekeeper.ui-agent.interface :as agent]
+            [statekeeper.ui-agent-sdk.interface :as sdk]
             [statekeeper.web-api.auth-config :as auth-config]
             [statekeeper.web-api.auth-http :as auth-http])
   (:import [java.nio.file Files]
@@ -70,7 +72,7 @@
     :tenant-ids-fn (constantly #{(:tenant-id context)})}))
 (defmethod ig/halt-key! ::periodic [_ triggers] (periodic/stop-periodic-triggers! triggers))
 
-(defmethod ig/init-key ::http [_ {:keys [context host port ui-asset-root]}]
+(defmethod ig/init-key ::http [_ {:keys [context host port ui-asset-root agent-adapter]}]
   (web/start
    {::http/host host
     :http/port port
@@ -88,8 +90,9 @@
                (datastar/routes context {}
                  {:datastar/shim-opts
                   {:datastar-url (str ui-asset-root "/datastar-rocket-1.0.5.js")
-                   :head [:script {:type "module"
-                                   :src (str ui-asset-root "/starbase-modal-95880e351cf3.js")}]}})
+                   :head (list [:script {:type "module"
+                                         :src (str ui-asset-root "/starbase-modal-95880e351cf3.js")}]
+                               (agent/page-head (or agent-adapter sdk/adapter) ui-asset-root))}})
                #{["/actions" :post [(datastar/action-handler context {})] :route-name ::actions]
                  ["/healthcheck" :get (fn [_] {:status 200 :body "OK"}) :route-name ::health]}))}))
 (defmethod ig/halt-key! ::http [_ server] (web/stop server))
@@ -126,6 +129,7 @@
              ::http {:port (:webserver/http-port settings)
                      :host (:webserver/http-host settings)
                      :ui-asset-root (:ui/asset-root settings)
+                     :agent-adapter (:ui/agent-adapter settings)
                      :context (ig/ref ::context)
                      :control-plane (ig/ref ::control-plane)
                      :periodic (ig/ref ::periodic)}}

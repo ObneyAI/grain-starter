@@ -46,6 +46,21 @@ Grain pages load the self-hosted [Datastar 1.0.5 Rocket bundle](https://github.c
 
 The web base serves both modules under `/assets`. The [vendored modal](bases/web-api/resources/web-api/public/assets/starbase-modal-95880e351cf3.js) comes from [snapshot 95880e351cf3](https://starbase.zweiundeins.gmbh/c/modal@95880e351cf3/modal.bundle.min.js). Its single packaging edit resolves the bare `datastar` import to the sibling Rocket file. Preserve that relative import when updating either pin. Firefox requires import maps to precede the first module, and Grain emits its runtime module before the custom head.
 
+### Browser agent actions
+
+The `ui-agent` component lets a Grain view expose a Starbase dialog to a browser agent. Wrap the existing trigger button and `sb-modal` in the same Hiccup tree.
+
+```clojure
+(agent/dialog "draft-editor" {:open :allow :close "Close the draft editor?"}
+              trigger-button editor-modal)
+```
+
+Require `statekeeper.ui-agent.interface` as `agent`. The ID must be unique on the page and stable across Datastar patches. An omitted action is unavailable. A prompt requires human acceptance. Opening uses the existing trigger and closing emits the usual Starbase event, so the same Grain handlers and server authorization apply.
+
+In browsers with WebMCP, `snapshot` lists opted-in controls, `query` reads one by ID, and `act` takes that ID and one declared action. The page loads the self-hosted UI SDK only when the registration API is present. The `ui-agent-sdk` component supplies the default adapter. To replace it, pass a `BrowserAdapter` implementation under `:ui/agent-adapter` when starting the app. The pinned SDK module was built using Bun 1.3.14. Regenerate it with `components/ui-agent-sdk/build-vendor.sh`.
+
+The Polylith project tests exercise keyboard interaction in Chromium, Firefox and WebKit and tool discovery and execution in Chromium with the WebMCP preview enabled.
+
 ## Tests
 
 

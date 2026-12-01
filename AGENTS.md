@@ -43,6 +43,8 @@ Use an existing Starbase component whenever it covers the required interaction. 
 
 Build a bespoke component only when the existing components, individually or in combination, cannot deliver a specific requirement. In that change, identify the closest library component and the behaviour it cannot provide.
 
+A Grain view can opt a Starbase dialog into browser-agent actions with `statekeeper.ui-agent.interface/dialog`. Give the control a stable page-unique ID and explicitly declare each permitted action and its confirmation policy. Route agent actions through the existing UI handlers. Keep SDK imports and generated component references inside the browser adapter. Run the native WebMCP project test and the ordinary Chromium, Firefox and WebKit tests when changing this contract.
+
 ## Verification
 
 Run every test suite through Polylith. The complete command is `clojure -M:poly test :all`. The test skill explains change selection. Run `./scripts/lint.sh` for source checks and `clojure -M:poly check` for workspace structure. Use `clj-kondo --lint bases components projects development` for static Clojure analysis. Prove behavioural changes via the public operation and its acceptance checks.

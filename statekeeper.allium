@@ -17,6 +17,13 @@ contract GrainApplication {
         -- preserving keyboard focus and unsaved input. Dismissing it restores
         -- focus to the trigger and can send a command through the page.
 
+    @invariant BrowserAgentActions
+        -- A view declares a stable control ID and the actions a browser agent may use.
+        -- A closed dialog is discoverable by its trigger. Only declared actions run,
+        -- and a confirmation requires human acceptance. Agents use the same controls
+        -- and authorized handlers as people. Refreshing the view preserves live state.
+        -- Browsers without WebMCP retain the ordinary UI and do not load the SDK.
+
     @invariant LocalDevelopmentEmail
         -- In development, a provisioned account can receive and redeem its sign-in
         -- link through the local Mailpit inbox without cloud credentials. Production
