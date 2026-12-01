@@ -9,23 +9,23 @@
    {
     :user/provision {:description "ProvisionAccount" :schema s/address
                   :reads #{:user/accounts} :produces #{:user/provisioned}
-                  :grain/allium [{:spec "projects/statekeeper/authentication.allium"
+                  :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "ProvisionAccount"}]}
     :user/deactivate {:description "DeactivateAccount" :schema s/address
                   :reads #{:user/accounts} :produces #{:user/deactivated}
-                  :grain/allium [{:spec "projects/statekeeper/authentication.allium"
+                  :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "DeactivateAccount"}]}
     :user/send-magic-link {:description "RequestLink" :schema s/address
                   :reads #{:user/accounts} :produces #{:user/magic-link-sent}
-                  :grain/allium [{:spec "projects/statekeeper/authentication.allium"
+                  :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "RequestLink"}]}
     :user/verify-magic-link {:description "VerifyLink" :schema s/verification
                   :reads #{:user/accounts} :produces #{:user/magic-link-verified}
-                  :grain/allium [{:spec "projects/statekeeper/authentication.allium"
+                  :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "VerifyLink"}]}
     :user/logout {:description "Logout" :schema [:map]
                   :reads #{:user/accounts} :produces #{:user/logged-out}
-                  :grain/allium [{:spec "projects/statekeeper/authentication.allium"
+                  :grain/allium [{:spec "statekeeper.allium"
                                   :kind :rule :name "Logout"}]}
    }
    :events

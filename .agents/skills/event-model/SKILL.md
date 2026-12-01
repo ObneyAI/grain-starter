@@ -22,8 +22,8 @@ Commands must link to an Allium rule and screens to a surface. Every supplied
 reference must resolve by kind and name in a repository-relative spec:
 
 ```clojure
-:grain/allium [{:spec "components/example-service/example-service.allium"
-                :kind :rule :name "CreateCounter"}]
+:grain/allium [{:spec "statekeeper.allium"
+                :kind :rule :name "RequestLink"}]
 ```
 
 Load the application’s models, schemas and handlers before checking live coverage.

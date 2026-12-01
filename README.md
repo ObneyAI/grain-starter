@@ -70,12 +70,11 @@ The hook and architecture checks were extracted from aa-workshop at `d44db597`. 
 
 ## Allium
 
-The project includes the seven upstream Allium skills and their references under `.agents/skills/`, also visible through `.claude/skills/`. They are pinned to [JUXT Allium revision 7f615cef](https://github.com/juxt/allium/tree/7f615cef94a189bc4153b3f510517a71220d5fe2/skills). The starter specification uses language version 3 and was checked with [Allium CLI 3.7.2](https://github.com/juxt/allium-tools/releases/tag/v3.7.2).
+The project includes the seven upstream Allium skills and their references under `.agents/skills/`, also visible through `.claude/skills/`. They are pinned to [JUXT Allium revision 7f615cef](https://github.com/juxt/allium/tree/7f615cef94a189bc4153b3f510517a71220d5fe2/skills). The single workspace specification, [statekeeper.allium](statekeeper.allium), contains all service and runtime behaviour. Add new sections there. The repository lint and pre-commit hook enforce exactly one Allium file. The specification uses language version 3 and was checked with [Allium CLI 3.7.2](https://github.com/juxt/allium-tools/releases/tag/v3.7.2).
 
 ```sh
-allium check components/status-service/status-service.allium
-allium analyse components/status-service/status-service.allium
-allium check projects/statekeeper/runtime.allium
+allium check statekeeper.allium
+allium analyse statekeeper.allium
 ```
 
 ## Magic-link sign-in

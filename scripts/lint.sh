@@ -9,6 +9,7 @@ if ! command -v bb >/dev/null 2>&1; then
 fi
 
 bb scripts/lint_languages.bb "$@"
+bb scripts/lint_allium_files.bb "$@"
 bb scripts/lint_code_comments.bb
 bb scripts/lint_explicit_dependencies.bb
 bb scripts/lint_no_declare.bb

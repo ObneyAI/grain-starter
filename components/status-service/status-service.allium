@@ -1,7 +1,0 @@
--- allium: 3
-
-contract StatusProbe {
-    @invariant Ping
-        -- A valid in-process status/ping query returns :pong without reading
-        -- a projection, contacting an external service or writing an event.
-}

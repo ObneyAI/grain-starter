@@ -32,6 +32,7 @@
   (let [repo (.toFile (Files/createTempDirectory "grain hook " (make-array FileAttribute 0)))]
     (try
       (copy-tools repo)
+      (write-file repo "statekeeper.allium" "-- allium: 3\n")
       (.mkdirs (io/file repo "components"))
       (checked repo "git" "init" "--quiet")
       (checked repo "git" "config" "user.name" "Fixture")
@@ -105,3 +106,25 @@
         (write-file repo "fixture.clj" source)
         (is (= expected (:exit (command repo "bb" "scripts/lint_read_model_versions.bb"
                                         "fixture.clj"))) source)))))
+
+(deftest exactly-one-workspace-specification
+  (with-repository
+    (fn [repo]
+      (let [extra ".tooling/extra.ALLIUM"
+            lint #(command repo "bb" "scripts/lint_allium_files.bb")]
+        (write-file repo extra "-- allium: 3\n")
+        (is (pos? (:exit (lint))))
+        (is (zero? (first (commit-result repo))) "The index has only the canonical spec")
+        (checked repo "git" "add" extra)
+        (io/delete-file (io/file repo extra))
+        (is (zero? (:exit (lint))))
+        (let [[exit report] (commit-result repo)]
+          (is (pos? exit))
+          (is (str/includes? report extra) report))
+        (checked repo "git" "add" "-u")
+        (checked repo "git" "mv" "statekeeper.allium" "renamed.allium")
+        (is (pos? (first (commit-result repo))) "A single spec at the wrong path is rejected")
+        (checked repo "git" "rm" "-f" "renamed.allium")
+        (let [[exit report] (commit-result repo)]
+          (is (pos? exit))
+          (is (str/includes? report "(none)") report))))))

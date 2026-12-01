@@ -4,7 +4,7 @@ Use Clojure for the application and its Polylith tests. Use Babashka or shell fo
 
 ## Behaviour and service ownership
 
-Start each change by checking the relevant Allium specification, or capture new behaviour with the Allium workflow. The status service's spec lives beside its implementation. Use Allium for behavioural obligations and the Grain Event Model for service topology. Validate changed specifications with `allium check <file>`, reconcile the delivered behaviour and run the relevant Polylith suites before finishing. For a change with no observable effect, identify the spec inspected and explain why it still holds.
+Keep exactly one Allium file in the entire workspace, `statekeeper.allium` at the repository root. Start each change by checking its relevant section. Add new behaviour to that file and use its repository-relative path for every Grain Allium trace link. Use Allium for behavioural obligations and the Grain Event Model for service topology. Validate changes with `allium check statekeeper.allium`, reconcile the delivered behaviour and run the relevant Polylith suites before finishing. For a change with no observable effect, identify the spec inspected and explain why it still holds.
 
 Prefer the service that owns the behaviour. Review new service boundaries with the decide-new-or-existing-service skill and update the service list in `scripts/lint_service_components.bb` when a new boundary is approved. Cross brick boundaries through public interfaces. Bases assemble adapters, transport and lifecycle. Staged base changes follow the reconsider-base-change skill and require review of the exact proposal.
 
