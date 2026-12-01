@@ -31,6 +31,6 @@ Use `:all` after changing repository-level tooling such as `scripts/` or `.githo
 
 ## Extend the starter
 
-The runnable example is under `components/status-service/`. Its public interface loads the declarations. `projects/statekeeper/deps.edn` composes the deployable project. The root `deps.edn` composes the development environment. When adding a brick, include it in the consuming projects and development environment, declare its own library dependencies, and register its test path.
+The runnable example is under `components/status-service/`. Its public interface loads the declarations. `projects/statekeeper/deps.edn` composes the library project and exposes the status service. The root `deps.edn` composes the development environment. When adding a brick, include it in the consuming projects and development environment, declare its own library dependencies, and register its test path.
 
 The hook and architecture checks were extracted from aa-workshop at `d44db597`. The framework dependencies, clj-kondo hooks and application-facing skills come from Grain at `f7c42841`. Update those together and preserve the local read-model version policy. See [the contributor instructions](AGENTS.md) and [the Grain workflow](.agents/skills/grain/SKILL.md).

@@ -129,7 +129,7 @@
        (mapcat (fn [root]
                  (when-not (fs/exists? root)
                    (throw (ex-info "Lint input does not exist" {:path root})))
-                 (if (fs/directory? root) (fs/glob root "**/*.{clj,cljc,cljs,bb}") [(fs/path root)])))
+                 (if (fs/directory? root) (fs/glob root "**.{clj,cljc,cljs,bb}") [(fs/path root)])))
        (map str)
        (remove #(re-find #"(^|/)(target|node_modules|\.git)/" %))
        distinct sort))

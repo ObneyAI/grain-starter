@@ -62,7 +62,7 @@
                  (when-not (fs/exists? root)
                    (throw (ex-info "Lint input does not exist" {:path root})))
                  (if (fs/directory? root)
-                   (fs/glob root "**/*.{clj,cljc,cljs,bb}")
+                   (fs/glob root "**.{clj,cljc,cljs,bb}")
                    [(fs/path root)])))
        (map #(str (fs/relativize (fs/absolutize ".") (fs/normalize (fs/absolutize %)))))
        (filter source-area)

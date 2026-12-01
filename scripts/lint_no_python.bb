@@ -20,7 +20,7 @@
               (:out (process/shell {:out :string} "git" "ls-files" "--cached" "--others"
                                    "--exclude-standard" "-z")))
       violations (->> (str/split paths #"\u0000")
-                      (filter fs/exists?)
+                      (filter #(or (fs/sym-link? %) (fs/exists? %)))
                       (filter #(or (forbidden-path? %) (python-script? %))))]
   (doseq [path violations] (println (str path ": Python is banned in this project.")))
   (System/exit (if (seq violations) 1 0)))

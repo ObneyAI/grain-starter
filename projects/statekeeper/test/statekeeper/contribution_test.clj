@@ -50,7 +50,7 @@
 (deftest hook-checks-index
   (with-repository
     (fn [repo]
-      (let [path "development/src/subscriptions.clj"
+      (let [path "development/subscriptions.clj"
             invalid "(def subscriptions {:grain/read-models {:fixture/items 2}})"
             valid "(def subscriptions {:grain/read-models {:fixture/items 1}})"]
         (write-file repo path invalid)
