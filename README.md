@@ -7,3 +7,7 @@ Grain Starter is a template for building event-driven Clojure web applications w
 - [Run locally and try magic-link sign-in](docs/local-development.md)
 - [Configure the application and production email](docs/configuration.md)
 - [Set up and run the tests](docs/testing.md)
+
+## License
+
+Grain Starter is available under the [MIT License](LICENSE). Bundled third-party components carry their own license notices.
