@@ -51,10 +51,10 @@
                       (str/split (apply git root (concat options ["--name-only" "-z" "--" ":(top)bases/"]))
                                  #"\u0000"))]
     {:root root :parent parent :paths (vec paths)
-     :fingerprint (sha256 (str "statekeeper-base-review-v1\u0000" parent "\u0000" raw))}))
+     :fingerprint (sha256 (str "app-base-review-v1\u0000" parent "\u0000" raw))}))
 
 (defn receipt-path [{:keys [root]}]
-  (let [path (str/trim (git root "rev-parse" "--git-path" "statekeeper-base-review.edn"))]
+  (let [path (str/trim (git root "rev-parse" "--git-path" "app-base-review.edn"))]
     (str (if (fs/absolute? path) path (fs/path root path)))))
 
 (defn valid-text? [value]

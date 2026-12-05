@@ -5,7 +5,7 @@ description: Build reusable Grain Datastar components with scoped signals and ch
 
 # Grain UI components
 
-Follow [Statekeeper’s UI component selection rule](../../../AGENTS.md#ui-components) before designing an interaction.
+Follow [Grain Starter’s UI component selection rule](../../../AGENTS.md#ui-components) before designing an interaction.
 
 Return Hiccup and let the enclosing view compile the whole tree. Bind local
 state with `with-signals` and pass the handle to child components that share it.

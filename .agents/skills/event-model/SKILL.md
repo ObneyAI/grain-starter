@@ -22,7 +22,7 @@ Commands must link to an Allium rule and screens to a surface. Every supplied
 reference must resolve by kind and name in a repository-relative spec:
 
 ```clojure
-:grain/allium [{:spec "statekeeper.allium"
+:grain/allium [{:spec "app.allium"
                 :kind :rule :name "RequestLink"}]
 ```
 

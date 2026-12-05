@@ -1,13 +1,13 @@
-# Run Statekeeper locally
+# Run Grain Starter locally
 
 You'll need Git, a JDK (21 recommended), the Clojure CLI, and Docker Compose for the local inbox. From the repository root, start Mailpit and the application. The command below also opens a loopback nREPL for provisioning a test account.
 
 ```sh
 docker compose up -d mailpit
-(cd projects/statekeeper && NREPL_PORT=7888 clojure -M:run)
+(cd projects/app && NREPL_PORT=7888 clojure -M:run)
 ```
 
-In a second terminal, once the app is listening, `curl -fsS http://127.0.0.1:8080/healthcheck` returns `OK`. SQLite stores events in `projects/statekeeper/storage/events.sqlite` with this launch command.
+In a second terminal, once the app is listening, `curl -fsS http://127.0.0.1:8080/healthcheck` returns `OK`. SQLite stores events in `projects/app/storage/events.sqlite` with this launch command.
 
 ## Try magic-link sign-in
 

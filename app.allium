@@ -1,0 +1,143 @@
+-- allium: 3
+
+-- Application runtime
+
+contract GrainApplication {
+    @invariant Ready
+        -- Once the starter is listening, its registered model has passed
+        -- validation and a client can submit the status query over HTTP.
+
+    @invariant SharedContext
+        -- Requests and development tools address the same application tenant
+        -- and event history. Starting again with the same storage directory
+        -- preserves committed events and rebuilds disposable projection state.
+
+    @invariant BrowserComponents
+        -- A Grain page can open a Rocket dialog and refresh its content while
+        -- preserving keyboard focus and unsaved input. Dismissing it restores
+        -- focus to the trigger and can send a command through the page.
+
+    @invariant BrowserAgentActions
+        -- A view declares a stable control ID and the actions a browser agent may use.
+        -- A closed dialog is discoverable by its trigger. Only declared actions run,
+        -- and a confirmation requires human acceptance. Agents use the same controls
+        -- and authorized handlers as people. Refreshing the view preserves live state.
+        -- Browsers without WebMCP retain the ordinary UI and do not load the SDK.
+
+    @invariant LocalDevelopmentEmail
+        -- In development, a provisioned account can receive and redeem its sign-in
+        -- link through the local Mailpit inbox without cloud credentials. Production
+        -- never selects the development inbox.
+
+    @invariant Stop
+        -- Stopping releases the HTTP listener, scheduled work, cache and
+        -- event store. A failed start releases resources already acquired.
+}
+
+-- Status probe
+
+contract StatusProbe {
+    @invariant Ping
+        -- A valid in-process status/ping query returns :pong without reading
+        -- a projection, contacting an external service or writing an event.
+}
+
+-- Magic-link authentication
+
+contract AccountEmailAddress {
+    @invariant ValidMailbox
+        -- Provisioning and sign-in accept a single WHATWG HTML email address of at most
+        -- 254 characters after trimming surrounding whitespace. Accounts use the
+        -- lowercase address as their lookup key. An invalid address cannot create
+        -- an account or receive a sign-in link.
+}
+
+entity Account {
+    email: String
+    active: Boolean
+    session_version: Integer
+}
+
+entity SignInLink {
+    account: Account
+    expires_at: Timestamp
+    used: Boolean
+}
+
+rule ProvisionAccount {
+    when: OperatorProvisionsAccount(operator, email)
+    requires: not exists Account{email: email}
+    ensures: Account.created(email: email, active: true, session_version: 0)
+}
+
+rule RequestLink {
+    when: VisitorRequestsLink(visitor, email)
+    let account = Account{email: email}
+    requires: exists account
+    requires: account.active
+    ensures: SignInLink.created(account: account, expires_at: now + 30.minutes, used: false)
+    @guidance
+        -- Deliver to the registered address. Every visitor sees the same acknowledgement.
+}
+
+rule VerifyLink {
+    when: VisitorPresentsLink(visitor, link)
+    requires: link.account.active
+    requires: not link.used
+    requires: now < link.expires_at
+    ensures: link.used = true
+    ensures: SessionIssued(account: link.account)
+    @guidance
+        -- The session expires after 24 hours. Verification is bound to the
+        -- tenant, account, current session version and purpose of the signed link.
+}
+
+rule Logout {
+    when: AuthenticatedUserSignsOut(visitor, account)
+    ensures: account.session_version = account.session_version + 1
+    @guidance
+        -- Clear the browser cookie. Earlier sessions and links cease to authenticate.
+}
+
+actor Operator {}
+actor Visitor {}
+
+surface OperatorProvisioning {
+    facing operator: Operator
+    provides:
+        OperatorProvisionsAccount(operator, email)
+        OperatorDeactivatesAccount(operator, account)
+}
+
+surface BrowserAuthentication {
+    facing visitor: Visitor
+    provides:
+        VisitorRequestsLink(visitor, email)
+        VisitorPresentsLink(visitor, link)
+        AuthenticatedUserSignsOut(visitor, account)
+}
+
+rule DeactivateAccount {
+    when: OperatorDeactivatesAccount(operator, account)
+    requires: account.active
+    ensures: account.active = false
+}
+
+-- Repository conventions
+
+contract FoundationComponents {
+    @invariant ReplaceableTargets
+        -- A foundation capability with multiple possible targets exposes a shared
+        -- protocol. Replacing its implementation requires no consumer changes.
+}
+
+contract SchemaDeclarations {
+    @invariant ConcreteShapes
+        -- Repository checks reject catch-all value types and containers with
+        -- unspecified contents in application schemas, including nested schemas.
+}
+
+contract SpecificationLayout {
+    @invariant SingleSpecification
+        -- The repository contains exactly one Allium file, app.allium at its root.
+}

@@ -68,7 +68,7 @@ bb scripts/lint_base_changes.bb
 ```
 
 The command refuses a stale fingerprint. The receipt is stored at the worktree-local
-Git path returned by `git rev-parse --git-path statekeeper-base-review.edn`, outside tracked
+Git path returned by `git rev-parse --git-path app-base-review.edn`, outside tracked
 source. It binds the current parent and exact staged base paths, modes and content.
 Further staged base edits or a changed parent require fresh review. Unstaged edits do
 not change the staged proposal; restaging them does. Changes outside `bases/` do not

@@ -4,7 +4,7 @@
             [babashka.process :as process]
             [clojure.string :as str]))
 
-(def canonical "statekeeper.allium")
+(def canonical "app.allium")
 
 (let [manifest (first *command-line-args*)
       paths (if manifest

@@ -1,6 +1,6 @@
-# Configure Statekeeper
+# Configure Grain Starter
 
-Statekeeper reads its packaged defaults through yogthos/config. To override a setting, point `CONFIG` at an EDN file or set the corresponding environment variable. For example, `WEBSERVER__HTTP_PORT=8090` changes the HTTP port. [Configuration defaults](../bases/web-api/resources/config.edn)
+Grain Starter reads its packaged defaults through yogthos/config. To override a setting, point `CONFIG` at an EDN file or set the corresponding environment variable. For example, `WEBSERVER__HTTP_PORT=8090` changes the HTTP port. [Configuration defaults](../bases/web-api/resources/config.edn)
 
 ## Production sign-in
 

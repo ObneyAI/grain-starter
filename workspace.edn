@@ -1,4 +1,4 @@
-{:top-namespace "statekeeper"
+{:top-namespace "app"
  :interface-ns "interface"
  :default-profile-name "default"
  :compact-views #{}
@@ -7,5 +7,5 @@
  :tag-patterns {:stable "^stable-.*"
                 :release "^v[0-9].*"}
  :projects {"development" {:alias "dev"}
-            "statekeeper" {:alias "app" :test {}}}}
+            "app" {:alias "app" :test {}}}}
 

@@ -1,6 +1,6 @@
 (ns dev
   (:require [ai.obney.grain.query-processor.interface :as query]
-            [statekeeper.status-service.interface])
+            [app.status-service.interface])
   (:import [java.time OffsetDateTime]))
 
 (defn ping []

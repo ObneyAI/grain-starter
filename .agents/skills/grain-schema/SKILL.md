@@ -5,7 +5,7 @@ description: Define Malli payload schemas for Grain commands, queries, events an
 
 # Grain schemas
 
-Put the schema on the declaration that uses it. Follow the [Statekeeper Malli schema policy](../../../AGENTS.md#malli-schema-policy) when choosing types.
+Put the schema on the declaration that uses it. Follow the [Grain Starter Malli schema policy](../../../AGENTS.md#malli-schema-policy) when choosing types.
 
 - Define every event with `defevent` and its payload `:schema`. [Event definitions](../grain-event/SKILL.md)
 - On a keyed `defreadmodel`, put the per-instance state shape in `:state-schema`.

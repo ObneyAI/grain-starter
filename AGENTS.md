@@ -1,12 +1,12 @@
-# Working in Statekeeper
+# Working in Grain Starter
 
 Use Clojure for the application and its Polylith tests. Use Babashka or shell for tooling. Python and Ruby are prohibited throughout the project, including one-off development commands, generators, test harnesses, hooks and CI.
 
-Write the README for people discovering Statekeeper. Introduce the project and link to task-oriented guides in `docs/`. Put human how-to instructions in those guides and contributor rules in this file or the relevant project skill.
+Write the README for people discovering Grain Starter. Introduce the project and link to task-oriented guides in `docs/`. Put human how-to instructions in those guides and contributor rules in this file or the relevant project skill.
 
 ## Behaviour and service ownership
 
-Keep exactly one Allium file in the entire workspace, `statekeeper.allium` at the repository root. Start each change by checking its relevant section. Add new behaviour to that file and use its repository-relative path for every Grain Allium trace link. Use Allium for behavioural obligations and the Grain Event Model for service topology. Validate changes with `allium check statekeeper.allium`, reconcile the delivered behaviour and run the relevant Polylith suites before finishing. For a change with no observable effect, identify the spec inspected and explain why it still holds.
+Keep exactly one Allium file in the entire workspace, `app.allium` at the repository root. Start each change by checking its relevant section. Add new behaviour to that file and use its repository-relative path for every Grain Allium trace link. Use Allium for behavioural obligations and the Grain Event Model for service topology. Validate changes with `allium check app.allium`, reconcile the delivered behaviour and run the relevant Polylith suites before finishing. For a change with no observable effect, identify the spec inspected and explain why it still holds.
 
 Prefer the service that owns the behaviour. Review new service boundaries with the decide-new-or-existing-service skill and update the service list in `scripts/lint_service_components.bb` when a new boundary is approved. Cross brick boundaries through public interfaces. Bases assemble adapters, transport and lifecycle. Staged base changes follow the reconsider-base-change skill and require review of the exact proposal.
 
@@ -47,7 +47,7 @@ When updating Starbase or Rocket, preserve the Starbase module’s relative impo
 
 Build a bespoke component only when the existing components, individually or in combination, cannot deliver a specific requirement. In that change, identify the closest library component and the behaviour it cannot provide.
 
-A Grain view can opt a Starbase dialog into browser-agent actions with `statekeeper.ui-agent.interface/dialog`. Give the control a stable page-unique ID and explicitly declare each permitted action and its confirmation policy. Route agent actions through the existing UI handlers. Keep SDK imports and generated component references inside the browser adapter. Run the native WebMCP project test and the ordinary Chromium, Firefox and WebKit tests when changing this contract.
+A Grain view can opt a Starbase dialog into browser-agent actions with `app.ui-agent.interface/dialog`. Give the control a stable page-unique ID and explicitly declare each permitted action and its confirmation policy. Route agent actions through the existing UI handlers. Keep SDK imports and generated component references inside the browser adapter. Run the native WebMCP project test and the ordinary Chromium, Firefox and WebKit tests when changing this contract.
 
 ## Verification
 

@@ -1,7 +1,7 @@
 import { createAgent, createParts, definePrimitive } from "./ui-sdk-0.1.0-beta.23.js";
 
-const tag = "sk-agent-dialog";
-const component = "statekeeper-dialog";
+const tag = "app-agent-dialog";
+const component = "app-dialog";
 const actions = ["open", "close"];
 
 function ownerOf(button) {
@@ -23,7 +23,7 @@ const dialog = definePrimitive({
       const owner = ownerOf(button);
       const modal = modalOf(owner);
       const action = open ? "open" : "close";
-      const prompt = owner.getAttribute(`data-sk-${action}`);
+      const prompt = owner.getAttribute(`data-app-${action}`);
       if (owner.id !== controlId || typeof open !== "boolean" || prompt === null || !modal || button.disabled) {
         throw new Error("Action unavailable");
       }
@@ -63,7 +63,7 @@ function describe(row) {
     id: row.controlId,
     label: row.label,
     open: row.open,
-    actions: row.disabled ? [] : actions.filter(action => owner.hasAttribute(`data-sk-${action}`))
+    actions: row.disabled ? [] : actions.filter(action => owner.hasAttribute(`data-app-${action}`))
   };
 }
 
@@ -89,17 +89,17 @@ export async function register(context) {
   const read = { readOnlyHint: true, untrustedContentHint: true };
   const tools = [
     {
-      name: "snapshot", description: "List the visible Statekeeper controls enabled for browser agents.",
+      name: "snapshot", description: "List the visible dialogs enabled for browser agents.",
       inputSchema: schema({}, []), annotations: read,
       execute: () => visibleControls(agent).map(describe)
     },
     {
-      name: "query", description: "Read a Statekeeper control and its declared actions.",
+      name: "query", description: "Read a dialog and its declared actions.",
       inputSchema: schema({ id }, ["id"]), annotations: read,
       execute: ({ id }) => describe(findControl(agent, id))
     },
     {
-      name: "act", description: "Perform one declared action on a Statekeeper control.",
+      name: "act", description: "Perform one declared action on a dialog.",
       inputSchema: schema({ id, action: { type: "string", enum: actions } }, ["id", "action"]),
       annotations: { consequentialHint: true, untrustedContentHint: true },
       async execute({ id, action }) {

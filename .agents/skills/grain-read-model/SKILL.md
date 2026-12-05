@@ -28,6 +28,6 @@ pairs. The reducer then receives each routed input.
 
 Pass `:tenant-id`, `:event-store` and a started `:cache` in the context. Use
 `read-session` when related reads must share a snapshot. Consume reducibles
-inside its callback. Statekeeper keeps application read models and subscriptions at version 1.
+inside its callback. Grain Starter keeps application read models and subscriptions at version 1.
 When a fold, stored shape or index changes, rebuild the affected projection cache
 from event history before relying on its results. [Keyed read API](https://github.com/ObneyAI/grain/blob/f7c428410023063cce9936b4e788cba0bf197502/components/read-model-processor-v2/README.md)

@@ -1,6 +1,6 @@
-# Statekeeper
+# Grain Starter
 
-Statekeeper is a Clojure starter for building event-driven web applications with Grain and Polylith. It includes passwordless sign-in by email, a local inbox for trying it out, and a WebMCP adapter that lets browser agents interact with Starbase dialogs.
+Grain Starter is a template for building event-driven Clojure web applications with Grain and Polylith. It includes passwordless sign-in by email, a local inbox for trying it out, and a WebMCP adapter that lets browser agents interact with Starbase dialogs.
 
 ## Guides
 
