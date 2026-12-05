@@ -7,107 +7,20 @@
 (load-file (str (fs/path (fs/parent *file*) "service_paths.bb")))
 (load-file (str (fs/path (fs/parent *file*) "lint_grain_logic.bb")))
 
-(defn- char-literal-end
-  "Exclusive end index of character literal starting at backslash idx."
-  [^String s idx]
-  (let [n (.length s)
-        i (inc idx)]
-    (if (>= i n)
-      n
-      (let [c (.charAt s i)]
-        (cond
-          (= c \u) (min n (+ i 5))
-          (= c \o)
-          (loop [j (inc i) k 0]
-            (if (and (< j n) (< k 3)
-                     (let [d (int (.charAt s j))]
-                       (and (>= d (int \0)) (<= d (int \7)))))
-              (recur (inc j) (inc k))
-              j))
-          (Character/isLetter c)
-          (loop [j (inc i)]
-            (if (and (< j n) (Character/isLetter (.charAt s j)))
-              (recur (inc j))
-              j))
-          :else (inc i))))))
-
 (defn- neutralize-for-read
-  "Rewrite ::alias/kw and ::kw outside strings/regex/comments/chars so
-  Read placement forms without loading namespace aliases."
-  [^String text]
-  (let [n (.length text)
-        sb (StringBuilder. n)]
-    (loop [i 0 state :code]
-      (if (>= i n)
-        (str sb)
-        (let [c (.charAt text i)]
-          (case state
-            :comment
-            (do (.append sb c)
-                (recur (inc i) (if (= c \newline) :code :comment)))
-
-            :string
-            (do (.append sb c)
-                (cond
-                  (= c \\) (recur (inc i) :string-esc)
-                  (= c \") (recur (inc i) :code)
-                  :else (recur (inc i) :string)))
-
-            :string-esc
-            (do (.append sb c)
-                (recur (inc i) :string))
-
-            :regex
-            (do (.append sb c)
-                (cond
-                  (= c \\) (recur (inc i) :regex-esc)
-                  (= c \") (recur (inc i) :code)
-                  :else (recur (inc i) :regex)))
-
-            :regex-esc
-            (do (.append sb c)
-                (recur (inc i) :regex))
-
-            (cond
-              (= c \\)
-              (let [ni (char-literal-end text i)]
-                (.append sb (.substring text i ni))
-                (recur ni :code))
-
-              (= c \")
-              (do (.append sb c) (recur (inc i) :string))
-
-              (= c \;)
-              (do (.append sb c) (recur (inc i) :comment))
-
-              (= c \#)
-              (cond
-                (>= (inc i) n)
-                (do (.append sb c) (recur (inc i) :code))
-
-                (= (.charAt text (inc i)) \")
-                (do (.append sb \#) (.append sb \") (recur (+ i 2) :regex))
-
-                (and (= (.charAt text (inc i)) \:)
-                     (< (+ i 2) n)
-                     (= (.charAt text (+ i 2)) \:))
-                (do (.append sb \#) (.append sb \:)
-                    (when (and (< (+ i 3) n) (= (.charAt text (+ i 3)) \{))
-                      (.append sb "logic-lint"))
-                    (recur (+ i 3) :code))
-
-                :else
-                (do (.append sb c) (recur (inc i) :code)))
-
-              (and (= c \:)
-                   (< (inc i) n)
-                   (= (.charAt text (inc i)) \:))
-              (do
-                (.append sb \:)
-                (recur (+ i 2) :code))
-
-              :else
-              (do (.append sb c) (recur (inc i) :code)))))))))
+  "Read auto-resolved keywords and namespaced maps without loading namespace aliases.
+   Strings, regex literals, comments and escaped characters retain their source text."
+  [text]
+  (if (str/includes? text "::")
+    (str/replace text
+                 #"(?s)\"(?:[^\"\\]++|\\.)*+\"|;[^\n]*|\\.|#::\{|#::|::"
+                 (fn [token]
+                   (case token
+                     "::" ":"
+                     "#::{" "#:logic-lint{"
+                     "#::" "#:"
+                     token)))
+    text))
 
 (def core-ops '#{defn defn- def defonce fn fn* quote var comment declare apply})
 (def function-factories '#{partial comp juxt memoize constantly complement fnil})

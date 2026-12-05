@@ -28,7 +28,7 @@
         (take-while some? (iterate z/up loc))))
 
 (defn- finding [file loc message]
-  (let [[row col] (when loc (z/position loc))]
+  (let [{:keys [row col]} (some-> loc z/node meta)]
     {:file file :row row :col col :message message}))
 
 (defn- check-version [file loc label]
@@ -45,7 +45,9 @@
         :when hit]
     hit))
 
-(defn- check-subscriptions [file loc]
+(defn- check-subscriptions
+  "query-models takes its versions from the registered read-model declarations."
+  [file loc]
   (cond
     (= :map (z/tag loc))
     (keep (fn [[model version]]
@@ -62,22 +64,21 @@
     (vec
      (mapcat
       (fn [loc]
-        (when-not (inactive? loc)
-          (cond
-            (call-named? loc #{"defreadmodel" "register-read-model!"})
-            (let [options (nth (children loc) 3 nil)]
-              (cond
-                (= :map (some-> options z/tag)) (check-options file options)
-                (call-named? loc #{"register-read-model!"})
-                [(finding file loc "Read-model registration options must be a literal map with version 1")]))
+        (cond
+          (and (call-named? loc #{"defreadmodel" "register-read-model!"}) (not (inactive? loc)))
+          (let [options (nth (children loc) 3 nil)]
+            (cond
+              (= :map (some-> options z/tag)) (check-options file options)
+              (call-named? loc #{"register-read-model!"})
+              [(finding file loc "Read-model registration options must be a literal map with version 1")]))
 
-            (= :map (z/tag loc))
-            (mapcat (fn [[key subscriptions]]
-                      (when (= :grain/read-models (value key))
-                        (check-subscriptions file subscriptions)))
-                    (map-entries loc)))))
+          (= :map (z/tag loc))
+          (mapcat (fn [[key subscriptions]]
+                    (when (and (= :grain/read-models (value key)) (not (inactive? loc)))
+                      (check-subscriptions file subscriptions)))
+                  (map-entries loc))))
       (take-while (complement z/end?)
-                  (iterate z/next (z/of-string source {:track-position? true})))))
+                  (iterate z/next (z/of-string source)))))
     (catch Exception error
       [(finding file nil (str "Cannot lint source: " (ex-message error)))])))
 

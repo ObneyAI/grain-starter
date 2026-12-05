@@ -107,6 +107,28 @@
         (is (= expected (:exit (command repo "bb" "scripts/lint_read_model_versions.bb"
                                         "fixture.clj"))) source)))))
 
+(deftest lint-diagnostics-across-forms
+  (with-repository
+    (fn [repo]
+      (doseq [[lint source diagnostic]
+              [["lint_no_declare.bb"
+                "(ns fixture)\n(do (require '[clojure.core :rename {declare ahead}]))\n(do\n  (ahead f))"
+                "fixture.clj:4:4: error: declare is banned"]
+               ["lint_explicit_dependencies.bb"
+                "(ns fixture (:refer-clojure :rename {requiring-resolve lookup}))\n(lookup 'fixture/f)"
+                "fixture.clj:2:2: error: requiring-resolve is banned"]
+               ["lint_code_comments.bb"
+                "(ns fixture (:refer-clojure :rename {comment aside}))\n(aside ignored)"
+                "fixture.clj:2:1: error: Comment forms are banned"]
+               ["lint_no_sql_delete.bb"
+                "(ns fixture)\n  (str \"\\u0044EL\" ; split literal\n       (str \"ETE\" \" FRO\") \"M records\")"
+                "fixture.clj:2:3: error: SQL DELETE statements are banned"]
+               ["lint_no_declare.bb" "(ns fixture" "Cannot lint source"]]]
+        (write-file repo "fixture.clj" source)
+        (let [{:keys [exit out]} (command repo "bb" (str "scripts/" lint) "fixture.clj")]
+          (is (pos? exit) lint)
+          (is (str/includes? out diagnostic) out))))))
+
 (deftest exactly-one-workspace-specification
   (with-repository
     (fn [repo]

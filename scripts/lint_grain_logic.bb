@@ -53,16 +53,18 @@
     :else []))
 
 (defn namespace-info [root]
-  (let [all (remove data? (nodes root))
+  (let [lists (filter #(= :list (z/tag %)) (nodes root))
+        namespaces (filter #(= 'ns (value (z/down %))) lists)
+        ns-nodes (mapcat #(tree-seq z/down children %) namespaces)
         specs (mapcat #(libspecs (value %) "")
-                      (filter #(and (in-ns? %)
+                      (filter #(and (not (data? %))
                                     (or (= :vector (z/tag %))
                                         (and (= :list (z/tag %))
                                              (symbol? (first (value %)))
-                                             (not= 'ns (first (value %)))))) all))
-        own (set (keep #(when (and (= :list (z/tag %))
-                                  (contains? #{'defn 'defn- 'def 'defonce 'defmulti} (value (z/down %))))
-                         (value (z/right (z/down %)))) all))]
+                                             (not= 'ns (first (value %)))))) ns-nodes))
+        own (set (keep #(when (and (contains? #{'defn 'defn- 'def 'defonce 'defmulti} (value (z/down %)))
+                                  (not (data? %)))
+                         (value (z/right (z/down %)))) lists))]
     (reduce (fn [info [provider & options]]
               (let [{:keys [as as-alias refer rename]} (apply hash-map options)]
                 (-> info
@@ -151,15 +153,15 @@
   (try
     (binding [*read-eval* false]
       (let [root (z/of-string source {:track-position? true}) info (namespace-info root)]
-        (when (some #(= :eval (z/tag %)) (remove data? (nodes root)))
+        (when (some #(and (= :eval (z/tag %)) (not (data? %))) (nodes root))
           (throw (ex-info "Reader evaluation is not supported" {})))
         (when (seq (:wildcards info))
           (throw (ex-info "Use explicit refers instead of :refer :all for Grain runtime namespaces" {})))
         (vec (for [loc (nodes root)
-                   :when (and (= :token (z/tag loc)) (not (data? loc)) (not (in-ns? loc)))
+                   :when (= :token (z/tag loc))
                    :let [sym (value loc)]
-                   :when (not (shadowed? loc sym))
                    target (filter forbidden? (resolved-symbols info sym))
+                   :when (not (or (data? loc) (in-ns? loc) (shadowed? loc sym)))
                    :let [[row col] (z/position loc)]]
                {:file file :row row :col col :symbol target
                 :message (str "Grain runtime reference " target " is banned in logic files; move orchestration to its canonical Grain handler file")}))))

@@ -5,7 +5,8 @@
    Usage: bb scripts/lint_no_sql_delete.bb [directory-or-file ...]"
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [rewrite-clj.zip :as z]))
+            [rewrite-clj.node :as n]
+            [rewrite-clj.parser :as parser]))
 
 (def default-roots ["components" "bases" "projects" "development" "scripts" "qa"])
 (def clojure-extensions #{"clj" "cljc" "cljs" "bb" "edn"})
@@ -13,13 +14,13 @@
 (def deletion-pattern #"(?i)\bdelete\s+from\b")
 (def failure-message "SQL DELETE statements are banned; preserve event history and use the owning service's commands")
 
-(defn- literal-string [loc]
-  (case (z/tag loc)
-    (:token :multi-line) (let [v (z/sexpr loc)] (when (string? v) v))
-    :list (let [head (z/down loc)]
-            (when (and head (= :token (z/tag head))
-                       (contains? #{'str 'clojure.core/str} (z/sexpr head)))
-              (let [parts (mapv literal-string (take-while some? (iterate z/right (z/right head))))]
+(defn- literal-string [node]
+  (case (n/tag node)
+    (:token :multi-line) (let [v (n/sexpr node)] (when (string? v) v))
+    :list (let [[head & args] (remove n/whitespace-or-comment? (n/children node))]
+            (when (and head (= :token (n/tag head))
+                       (contains? #{'str 'clojure.core/str} (n/sexpr head)))
+              (let [parts (mapv literal-string args)]
                 (when (every? string? parts) (apply str parts)))))
     nil))
 
@@ -43,7 +44,10 @@
             :else (do (.append result ch) (recur (inc i) 0 false))))))))
 
 (defn- text-findings [file text row col]
-  (let [matcher (re-matcher deletion-pattern (mask-sql-comments text))]
+  (let [sql (if (or (str/includes? text "/*") (str/includes? text "--"))
+              (mask-sql-comments text)
+              text)
+        matcher (re-matcher deletion-pattern sql)]
     (loop [findings []]
       (if (.find matcher)
         (let [prefix (subs text 0 (.start matcher))
@@ -58,17 +62,14 @@
   (try
     (if (contains? clojure-extensions (fs/extension file))
       (binding [*read-eval* false]
-        (let [root (z/of-string source {:track-position? true})]
-          (loop [loc root findings []]
-            (if (z/end? loc)
-              findings
-              (let [text (literal-string loc)
-                    [row col] (z/position loc)
-                    hits (when text (map #(assoc % :row row :col col)
-                                         (text-findings file text row col)))]
-                (recur (z/next loc)
-                       (into findings hits)))))))
-      (text-findings file source 1 1))
+        (let [tree (parser/parse-string-all source)]
+          (vec (for [node (tree-seq n/inner? n/children tree)
+                     :let [text (literal-string node)]
+                     :when (and text (re-find #"(?i)delete" text))
+                     :let [{:keys [row col]} (meta node)]
+                     hit (text-findings file text row col)]
+                 (assoc hit :row row :col col)))))
+      (if (re-find #"(?i)delete" source) (text-findings file source 1 1) []))
     (catch Exception error
       [{:file file :row 1 :col 1 :message (str "Cannot lint source: " (ex-message error))}])))
 

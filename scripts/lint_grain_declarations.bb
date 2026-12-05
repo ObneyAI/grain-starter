@@ -56,28 +56,29 @@
 
 (defn- renamed-primitives [root]
   (into {}
-        (for [ns-form (nodes root)
-              :when (and (= :list (z/tag ns-form)) (not (data? ns-form))
-                         (= 'ns (value (z/down ns-form))))
-              loc (nodes ns-form)
+        (for [loc (drop-while #(not (and (= :list (z/tag %)) (= 'ns (value (z/down %)))
+                                         (not (data? %))))
+                              (nodes root))
               :when (= :vector (z/tag loc))
-              :let [[provider & options] (value loc)]
+              :let [head (z/down loc)
+                    provider (if (= :token (some-> head z/tag)) (value head) (first (value loc)))]
               :when (and (symbol? provider) (str/starts-with? (str provider) "ai.obney.grain."))
-              :let [renames (:rename (apply hash-map options))]
+              :let [renames (:rename (apply hash-map (rest (value loc))))]
               [original renamed] renames
               :when (and (symbol? original) (symbol? renamed)
                          (contains? primitive-files (name original)))]
           [renamed (name original)])))
 
 (defn- declaration [loc renames]
-  (when (and (= :list (z/tag loc)) (not (data? loc)))
+  (when (= :list (z/tag loc))
     (let [head (value (z/down loc))]
       (when (symbol? head)
-        (or (get renames head)
-            (when (contains? primitive-files (name head)) (name head)))))))
+        (when-let [primitive (or (get renames head)
+                                 (when (contains? primitive-files (name head)) (name head)))]
+          (when-not (data? loc) primitive))))))
 
 (defn- finding [file loc message]
-  (let [[row col] (when loc (z/position loc))]
+  (let [{:keys [row col]} (some-> loc z/node meta)]
     {:file file :row (or row 1) :col (or col 1) :message message}))
 
 (defn lint-source [file source]
@@ -85,7 +86,7 @@
       (try
         (binding [*read-eval* false]
           (let [path (relative-path file)
-                root (z/of-string source {:track-position? true})
+                root (z/of-string source)
                 renames (renamed-primitives root)
                 [_ component] (re-find #"^components/([^/]+)/src/" path)
                 service? (contains? lint-service-components/allowed-services component)]

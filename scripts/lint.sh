@@ -10,14 +10,16 @@ fi
 
 bb scripts/lint_languages.bb "$@"
 bb scripts/lint_allium_files.bb "$@"
-bb scripts/lint_code_comments.bb
-bb scripts/lint_explicit_dependencies.bb
-bb scripts/lint_no_declare.bb
-bb scripts/lint_no_sql_delete.bb
-bb scripts/lint_service_components.bb
-bb scripts/lint_grain_declarations.bb
-bb scripts/lint_view_files.bb
-bb scripts/lint_logic_files.bb
-bb scripts/lint_grain_logic.bb
-bb scripts/lint_read_model_versions.bb
-bb scripts/lint_no_any_schemas.bb
+xargs -n 1 -P 8 bb <<'LINTS'
+scripts/lint_code_comments.bb
+scripts/lint_no_sql_delete.bb
+scripts/lint_grain_declarations.bb
+scripts/lint_logic_files.bb
+scripts/lint_read_model_versions.bb
+scripts/lint_explicit_dependencies.bb
+scripts/lint_no_declare.bb
+scripts/lint_grain_logic.bb
+scripts/lint_view_files.bb
+scripts/lint_no_any_schemas.bb
+scripts/lint_service_components.bb
+LINTS
