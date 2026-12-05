@@ -1,6 +1,8 @@
 # Grain Starter
 
-Grain Starter is a template for building event-driven Clojure web applications with Grain and Polylith. It includes passwordless sign-in by email, a local inbox for trying it out, and a WebMCP adapter that lets browser agents interact with Starbase dialogs.
+Grain Starter is a template for building event-driven Clojure web applications with Grain and Polylith. It includes passwordless sign-in by email and a local inbox for trying it out.
+
+Grain Starter includes an extensible WebMCP adapter. It supports opening and closing opted-in Starbase dialogs out of the box, and developers can add tools for other controls and actions.
 
 ## Guides
 
