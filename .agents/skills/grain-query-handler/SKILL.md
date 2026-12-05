@@ -17,4 +17,4 @@ For a routed Datastar page, declare `:datastar/path` and return the compiled
 declare every model the view reads in `:grain/read-models` as `{model-name version}`
 and wire `:event-pubsub`. For a composed `rmp/query`, `(rmp/query-models definition)`
 provides that map. Rebuild generated routes after changing route metadata.
-[Event subscriptions](https://github.com/ObneyAI/grain/blob/f7c428410023063cce9936b4e788cba0bf197502/docs/datastar.md#event-subscription-filters)
+[Event subscriptions](https://github.com/ObneyAI/grain/blob/d07dc59e61878fadb65a11145b6cd39798713b18/docs/datastar.md#event-subscription-filters)

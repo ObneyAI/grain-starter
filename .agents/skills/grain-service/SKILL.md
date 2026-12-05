@@ -15,4 +15,4 @@ code. Event names are persisted, and processor names identify checkpoints.
 
 Load the service’s declaration namespaces from the application before building routes,
 starting workers or verifying the [Event Model](../event-model/SKILL.md). The macros
-register on load. Inspect them with [`tools/catalog`](https://github.com/ObneyAI/grain/blob/f7c428410023063cce9936b4e788cba0bf197502/docs/code-agent-tools.md#catalog).
+register on load. Inspect them with [`tools/catalog`](https://github.com/ObneyAI/grain/blob/d07dc59e61878fadb65a11145b6cd39798713b18/docs/code-agent-tools.md#catalog).

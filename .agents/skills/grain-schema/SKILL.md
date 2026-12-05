@@ -17,4 +17,4 @@ Put the schema on the declaration that uses it. Follow the [Grain Starter Malli 
 
 Load the declarations, then check a payload with `(tools/validate schema-name payload)`
 or a full envelope with `(tools/validate kind schema-name envelope)`, where `kind`
-is `:command`, `:query` or `:event`. [Validation API](https://github.com/ObneyAI/grain/blob/f7c428410023063cce9936b4e788cba0bf197502/docs/code-agent-tools.md)
+is `:command`, `:query` or `:event`. [Validation API](https://github.com/ObneyAI/grain/blob/d07dc59e61878fadb65a11145b6cd39798713b18/docs/code-agent-tools.md)

@@ -22,4 +22,4 @@ state with `with-signals` and pass the handle to child components that share it.
 
 Each `with-signals` body returns one element vector. Render two instances together
 with `ui/hiccup` to check independent state. Use `:stable? true` with an explicit
-`:name` only for state shared across independent patches. [Signal scoping](https://github.com/ObneyAI/grain/blob/f7c428410023063cce9936b4e788cba0bf197502/docs/datastar-ui.md#signals)
+`:name` only for state shared across independent patches. [Signal scoping](https://github.com/ObneyAI/grain/blob/d07dc59e61878fadb65a11145b6cd39798713b18/docs/datastar-ui.md#signals)
